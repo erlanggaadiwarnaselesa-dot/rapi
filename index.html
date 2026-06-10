@@ -1,0 +1,3583 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>rapi</title>
+  <meta name="description" content="Kelola uangmu dengan rapi." />
+  <meta name="theme-color" content="#063d24" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="rapi" />
+  <link rel="manifest" href="manifest.json" />
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js" onerror="window.FIREBASE_CONFIG=null"></script>
+  <style>
+
+:root {
+  --green: #14532d;
+  --deep: #063d24;
+  --mint: #43b86a;
+  --green-glass: radial-gradient(circle at 18% 14%, rgba(67,184,106,.9), rgba(20,83,45,.82)), rgba(20,83,45,.72);
+  --gold: #d97706;
+  --cream: #faf4ed;
+  --ink: #10271d;
+  --muted: #66726b;
+  --red: #e53935;
+  --radius: 20px;
+  --soft-shadow: 0 16px 30px rgba(78, 60, 38, .075), inset 0 1px rgba(255,255,255,.88);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 10% 10%, rgba(255, 246, 208, .95), transparent 32%),
+    radial-gradient(circle at 90% 18%, rgba(236, 255, 231, .8), transparent 28%),
+    linear-gradient(135deg, #f6efe6, #fffaf3 42%, #f0eadf);
+}
+
+button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+button:active { transform: scale(.97); }
+
+.showcase {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+}
+
+.phone {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 430px);
+  min-height: 860px;
+  max-height: calc(100vh - 44px);
+  overflow-y: auto;
+  padding: 24px 24px 16px;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 42px;
+  background:
+    radial-gradient(circle at 18% 16%, rgba(255,255,255,.95), transparent 32%),
+    radial-gradient(circle at 80% 8%, rgba(255,239,207,.9), transparent 34%),
+    linear-gradient(160deg, rgba(250,244,237,.9), rgba(255,251,245,.7));
+  box-shadow: 0 26px 50px rgba(47, 37, 25, .18), inset 0 1px 1px rgba(255,255,255,.9);
+  animation: screenIn .28s ease both;
+}
+
+.phone::-webkit-scrollbar { width: 0; }
+
+.phone.active { display: block; }
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(14px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.phone::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  right: -48px;
+  bottom: -62px;
+  width: 190px;
+  height: 220px;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(20,83,45,.26) 0 20%, transparent 21%),
+    linear-gradient(72deg, transparent 38%, rgba(20,83,45,.34) 39% 45%, transparent 46%),
+    linear-gradient(112deg, transparent 42%, rgba(67,184,106,.28) 43% 50%, transparent 51%);
+  opacity: .18;
+  transform: rotate(-10deg);
+  border-radius: 50% 50% 0 0;
+  pointer-events: none;
+}
+
+.phone > * {
+  position: relative;
+  z-index: 1;
+}
+
+.status, .page-head, .topbar, .top-actions, .section-head, .range, .nav, .quick > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.status {
+  margin-bottom: 28px;
+  font-weight: 700;
+}
+
+.status .local-icon { width: 15px; height: 15px; margin-left: 5px; }
+
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 28px; line-height: 1.08; letter-spacing: 0; }
+h2 { font-size: 18px; }
+h3 { font-size: 16px; }
+p { color: var(--muted); }
+
+.topbar { margin-bottom: 22px; }
+.topbar p, .page-head p { margin-top: 10px; color: var(--green); font-weight: 600; line-height: 1.45; }
+.top-actions { gap: 12px; }
+.top-actions button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  color: var(--green);
+}
+.top-actions button > .local-icon { width: 21px; height: 21px; }
+.top-actions button b {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--red);
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 35% 28%, #4d7a5b, #0b2f20 68%);
+  font-weight: 800;
+  box-shadow: inset 0 1px rgba(255,255,255,.25), 0 8px 18px rgba(13,54,33,.18);
+}
+.avatar-button:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px rgba(255,255,255,.25), 0 12px 22px rgba(13,54,33,.24);
+}
+
+.avatar.large { width: 58px; height: 58px; font-size: 24px; }
+
+.login-screen {
+  display: none;
+  padding-bottom: 28px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(67,184,106,.2), transparent 34%),
+    radial-gradient(circle at 86% 18%, rgba(255,208,74,.34), transparent 32%),
+    linear-gradient(160deg, rgba(250,244,237,.96), rgba(255,251,245,.82));
+}
+
+.login-hero {
+  display: grid;
+  gap: 16px;
+  margin: 22px 0 26px;
+  padding: 22px 4px 6px;
+}
+
+.login-hero > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.login-logo {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 19px;
+  color: #fff;
+  background: var(--green-glass);
+  box-shadow: 0 18px 32px rgba(20,83,45,.18), inset 0 1px rgba(255,255,255,.3);
+  font-size: 28px;
+  font-weight: 900;
+}
+
+.login-hero > div p {
+  padding: 8px 13px;
+  border-radius: 99px;
+  color: var(--green);
+  background: rgba(255,255,255,.52);
+  box-shadow: inset 0 1px rgba(255,255,255,.84);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.login-hero h1 {
+  max-width: 330px;
+  font-size: 36px;
+  line-height: 1.03;
+}
+
+.login-subtitle {
+  max-width: 315px;
+  color: var(--green);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.login-card {
+  display: grid;
+  gap: 13px;
+  padding: 18px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 14% 10%, rgba(67,184,106,.2), transparent 38%),
+    rgba(255,255,255,.5);
+}
+
+.login-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+
+.login-card-head span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: #fff;
+  background: var(--green-glass);
+}
+
+.login-card-head .local-icon {
+  width: 21px;
+  height: 21px;
+}
+
+.login-card-head p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.login-card label {
+  display: grid;
+  gap: 7px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.login-card input {
+  min-height: 47px;
+  padding: 0 14px;
+  border: 1px solid rgba(20,83,45,.12);
+  border-radius: 14px;
+  color: var(--ink);
+  background: rgba(255,255,255,.68);
+  font: inherit;
+  outline: none;
+}
+
+.login-card input:focus {
+  border-color: rgba(20,83,45,.34);
+  box-shadow: 0 0 0 3px rgba(20,83,45,.08);
+}
+
+.login-card button {
+  min-height: 50px;
+  margin-top: 4px;
+  border-radius: 16px;
+  color: #fff;
+  background: var(--green-glass);
+  box-shadow: 0 14px 26px rgba(20,83,45,.16), inset 0 1px rgba(255,255,255,.28);
+  font-weight: 900;
+}
+
+.login-card small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.glass {
+  border: 1px solid rgba(255,255,255,.74);
+  background: rgba(255,255,255,.42);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--soft-shadow);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(67,184,106,.28), transparent 42%),
+    linear-gradient(145deg, rgba(20,83,45,.18), rgba(255,255,255,.32));
+}
+
+.summary-grid article {
+  min-height: 106px;
+  padding: 18px 16px;
+  border: 1px solid rgba(255,255,255,.62);
+  border-radius: 17px;
+  background: rgba(255,255,255,.5);
+  box-shadow: inset 0 1px rgba(255,255,255,.85);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.summary-grid article:hover,
+.report-insight article:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px rgba(54, 41, 24, .1), inset 0 1px rgba(255,255,255,.85);
+}
+.summary-grid article.is-active,
+.portfolio article.is-active,
+.report-insight article.is-active,
+.tx-row.is-active {
+  border-color: rgba(20,83,45,.32);
+  background: rgba(20,83,45,.1);
+  box-shadow: 0 16px 28px rgba(20,83,45,.12), inset 0 1px rgba(255,255,255,.9);
+}
+
+.icon, .tile {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+.icon > .local-icon { width: 22px; height: 22px; }
+.tile > .local-icon { width: 28px; height: 28px; }
+.icon.green, .tile.green { color: #14763a; background: linear-gradient(135deg,#ddf7dd,#2dab58); }
+.icon.mint, .tile.mint { color: #26a650; background: linear-gradient(135deg,#edfdeb,#bde8c8); }
+.icon.red { color: var(--red); }
+.icon.gold, .tile.amber { color: #f3a000; background: linear-gradient(135deg,#fff6dc,#ffd166); }
+.tile.coral { color: #df2e2e; background: linear-gradient(135deg,#fff0ec,#ffd4c9); }
+.summary-grid .icon {
+  color: #fff;
+  background: var(--green-glass);
+  box-shadow: inset 0 1px rgba(255,255,255,.28), 0 10px 18px rgba(20,83,45,.16);
+}
+.summary-grid p { display: inline-block; margin-left: 9px; font-size: 14px; color: #3e4b45; }
+.summary-grid strong { display: block; margin: 10px 0 0 49px; font-size: 16px; white-space: nowrap; }
+
+.tracker, .report-card, .categories, .portfolio, .settings, .transactions, .profile-form, .report-insight {
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: var(--radius);
+}
+.tracker {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(67,184,106,.22), transparent 45%),
+    linear-gradient(145deg, rgba(20,83,45,.14), rgba(255,255,255,.44));
+}
+
+.section-head button {
+  padding: 8px 13px;
+  border-radius: 99px;
+  color: var(--green);
+  background: rgba(255,255,255,.48);
+  box-shadow: 0 5px 14px rgba(56,42,24,.08);
+  font-size: 12px;
+  font-weight: 600;
+}
+.section-head button:focus-visible,
+.quick button:focus-visible,
+.nav button:focus-visible,
+.sheet input:focus,
+.sheet select:focus {
+  outline: 2px solid rgba(20,83,45,.32);
+  outline-offset: 2px;
+}
+.section-head p { margin-top: 2px; font-size: 13px; }
+
+.mini-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-top: 18px;
+}
+.mini-cards article {
+  position: relative;
+  min-height: 106px;
+  padding: 14px 12px;
+  border-radius: 15px;
+  color: #fff;
+  background: var(--green-glass);
+  box-shadow: inset 0 1px rgba(255,255,255,.26), 0 12px 22px rgba(20,83,45,.13);
+}
+.mini-cards article.is-active {
+  outline: 2px solid rgba(20,83,45,.28);
+  outline-offset: 2px;
+}
+.mini-cards p { color: rgba(255,255,255,.9); font-size: 13px; font-weight: 600; }
+.mini-cards strong, .mini-cards span { display: block; margin-top: 7px; font-size: 13px; }
+.mini-cards b {
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  bottom: 14px;
+  height: 6px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #fff var(--p), rgba(255,255,255,.32) var(--p));
+}
+
+.mood {
+  display: grid;
+  grid-template-columns: 34px minmax(0,1fr);
+  gap: 12px;
+  align-items: center;
+  max-width: 100%;
+  margin-top: 18px;
+  padding: 10px;
+  border-radius: 15px;
+  background: rgba(255,255,255,.38);
+  overflow: hidden;
+}
+.mood .mood-face {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffd966;
+  color: var(--green);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+.mood div { min-width: 0; }
+.mood p {
+  max-width: 100%;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: break-word;
+}
+.mood small { display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; }
+
+.quick { margin-top: 20px; }
+.quick h2 { margin-bottom: 14px; }
+.quick button {
+  display: grid;
+  place-items: center;
+  width: 32%;
+  min-height: 88px;
+  border: 1px solid rgba(255,255,255,.68);
+  border-radius: 18px;
+  color: #fff;
+  background: var(--green-glass);
+  box-shadow: 0 14px 28px rgba(20,83,45,.16), inset 0 1px rgba(255,255,255,.28);
+  font-weight: 500;
+}
+
+.quick button:hover,
+.nav button:hover {
+  transform: translateY(-2px);
+}
+.quick button.is-active {
+  color: var(--green);
+  background: rgba(255,255,255,.72);
+  box-shadow: 0 14px 28px rgba(68, 51, 24, .1), inset 0 1px rgba(255,255,255,.9);
+}
+.quick button.is-active .local-icon { color: var(--green); }
+.quick .local-icon { width: 25px; height: 25px; color: #fff; }
+.quick span { font-size: 13px; line-height: 1.25; }
+
+.page-head { margin-bottom: 18px; }
+.page-head > span { display: flex; gap: 20px; color: var(--green); }
+.page-head > span .local-icon, .page-head > .local-icon { width: 21px; height: 21px; }
+.page-head .local-icon { cursor: pointer; }
+
+.invest-card, .profile-card {
+  display: flex;
+  justify-content: space-between;
+  padding: 22px 20px;
+  border-radius: var(--radius);
+  color: #fff;
+  background: radial-gradient(circle at 0 0, #23794a, var(--deep));
+  box-shadow: inset 0 1px rgba(255,255,255,.14), 0 16px 36px rgba(8,66,36,.22);
+}
+.invest-card p { color: rgba(255,255,255,.76); font-size: 14px; }
+.invest-card strong { display: block; margin-top: 8px; font-size: 21px; }
+.invest-card div:last-child { text-align: right; }
+.invest-card div:last-child strong, .invest-card span { color: #86ff72; }
+
+.range { margin: 18px 4px; }
+.range b, .range span {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  min-height: 34px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.range .is-active {
+  color: #fff;
+  background: var(--green);
+}
+.range > .local-icon { width: 20px; height: 20px; cursor: pointer; }
+
+.portfolio-chart {
+  position: relative;
+  height: 198px;
+  margin: 14px 0 12px;
+  padding: 10px 10px 36px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(20,83,45,.04) 1px, transparent 1px) 0 0/100% 46px,
+    linear-gradient(90deg, rgba(20,83,45,.04) 1px, transparent 1px) 0 0/64px 100%,
+    rgba(255,255,255,.54);
+  border: 1px solid rgba(255,255,255,.78);
+  box-shadow: var(--soft-shadow);
+  backdrop-filter: blur(18px);
+}
+.portfolio-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+.portfolio-chart .line {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 8px 10px rgba(20,83,45,.12));
+}
+.portfolio-chart .axis {
+  stroke: rgba(16,39,29,.26);
+  stroke-width: 1.5;
+}
+.portfolio-chart .point {
+  display: block;
+  fill: var(--green);
+  stroke: var(--green);
+  stroke-width: 1.8;
+  cursor: pointer;
+}
+.portfolio-chart .hit-point {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.portfolio-chart .guide {
+  stroke: rgba(20,83,45,.14);
+  stroke-width: 1;
+  stroke-dasharray: 4 6;
+}
+.portfolio-chart .active-point {
+  fill: var(--green);
+  stroke: var(--green);
+  stroke-width: 0;
+  r: 3;
+}
+.chart-tooltip {
+  position: absolute;
+  z-index: 3;
+  left: 16px;
+  top: 16px;
+  min-width: 112px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.48);
+  border-radius: 12px;
+  color: var(--green);
+  background: rgba(255,255,255,.58);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 22px rgba(20,83,45,.12);
+  font-size: 10px;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition: opacity .16s ease, transform .16s ease;
+}
+.chart-tooltip.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.chart-tooltip strong { display: block; margin-top: 3px; font-size: 12px; }
+.chart-tooltip span { display: block; margin-top: 2px; color: rgba(16,39,29,.68); }
+.chart-empty {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+.chart-empty.hidden { display: none; }
+
+.report-line-chart {
+  position: relative;
+  height: 198px;
+  margin: 12px 0 12px;
+  padding: 10px 10px 36px;
+  border: 1px solid rgba(255,255,255,.78);
+  border-radius: 16px;
+  background:
+    linear-gradient(rgba(20,83,45,.04) 1px, transparent 1px) 0 0/100% 44px,
+    linear-gradient(90deg, rgba(20,83,45,.04) 1px, transparent 1px) 0 0/64px 100%,
+    rgba(255,255,255,.52);
+  box-shadow: inset 0 1px rgba(255,255,255,.88);
+  overflow: hidden;
+}
+.report-line-chart svg { width: 100%; height: 100%; }
+.report-line-chart .axis { stroke: rgba(16,39,29,.3); stroke-width: 1.5; fill: none; }
+.report-line-chart .line { fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.report-line-chart .income-line { stroke: var(--mint); }
+.report-line-chart .expense-line { stroke: var(--red); }
+.report-line-chart .investment-line { stroke: #f2a300; }
+.report-line-chart .point { display: block; stroke-width: 0; }
+.report-line-chart .income-point { fill: var(--mint); }
+.report-line-chart .expense-point { fill: var(--red); }
+.report-line-chart .investment-point { fill: #f2a300; }
+.report-chart-legend {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.report-chart-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.report-chart-legend b { width: 8px; height: 8px; border-radius: 50%; }
+
+.portfolio small { color: #18a65a; text-align: right; font-weight: 600; }
+.down { color: var(--red) !important; }
+
+.portfolio article {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.portfolio article strong { text-align: right; }
+.tx-list { display: grid; gap: 10px; margin-top: 14px; }
+.tx-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto 38px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(255,255,255,.45);
+}
+.tx-row .tx-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--green);
+}
+.tx-row.expense .tx-icon { background: var(--red); }
+.tx-row.investment .tx-icon { background: var(--gold); }
+.tx-row strong, .tx-row small { display: block; }
+.tx-row small { margin-top: 2px; color: var(--muted); font-size: 11px; }
+.tx-row em { color: var(--green); font-style: normal; font-size: 12px; font-weight: 800; }
+.tx-row.expense em { color: var(--red); }
+.tx-row.investment em { color: var(--gold); }
+.delete-tx {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--muted);
+  background: rgba(255,255,255,.55);
+  touch-action: manipulation;
+}
+.empty-state {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px dashed rgba(20,83,45,.22);
+  border-radius: 15px;
+  color: var(--muted);
+  background: rgba(255,255,255,.34);
+  font-size: 13px;
+  text-align: center;
+}
+.empty-state button {
+  padding: 8px 13px;
+  border-radius: 99px;
+  color: #fff;
+  background: var(--green);
+  font-size: 12px;
+  font-weight: 800;
+}
+.portfolio small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 400; }
+.spark { display: none; }
+.greenline { color: #24a95a; }
+.redline { color: var(--red); }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 13px;
+  margin: 6px 0 16px;
+  font-size: 14px;
+}
+.tabs b, .tabs span { cursor: pointer; padding-bottom: 8px; }
+.tabs .is-active { color: var(--green); border-bottom: 2px solid var(--green); font-weight: 700; }
+
+.segments {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  font-size: 13px;
+}
+.segments span, .segments b {
+  cursor: pointer;
+  padding: 8px 15px;
+  border-radius: 99px;
+  background: rgba(255,255,255,.5);
+  font-weight: 500;
+}
+.segments .is-active { color: #fff; background: var(--green); }
+.report-card { overflow: hidden; }
+.report-card .segments { margin-bottom: 10px; }
+.donut {
+  display: grid;
+  place-items: center;
+  width: 154px;
+  height: 154px;
+  margin: 16px auto 8px;
+  border-radius: 50%;
+  background: conic-gradient(#43b86a 0 49%, #f2a300 49% 62%, #e53935 62% 100%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.24);
+}
+.donut > div {
+  display: grid;
+  place-items: center;
+  width: 110px;
+  height: 110px;
+  padding: 8px;
+  border-radius: 50%;
+  background: #fff9ef;
+  text-align: center;
+  overflow: hidden;
+}
+.donut span, .donut small { font-size: 12px; color: var(--muted); }
+.donut strong { max-width: 92px; font-size: 14px; line-height: 1.15; overflow-wrap: anywhere; }
+.legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.legend p {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 7px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(255,255,255,.34);
+  font-size: 12px;
+}
+.legend strong, .legend span {
+  grid-column: 1 / -1;
+  display: block;
+  margin-top: 5px;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.legend span { color: var(--muted); font-size: 12px; }
+.dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; }
+.red-dot { background: var(--red); }
+.green-dot { background: var(--mint); }
+.gold-dot { background: #f2a300; }
+
+.categories article {
+  display: grid;
+  grid-template-columns: 34px 1fr auto 38px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.categories i {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--c);
+}
+.categories i.local-icon { width: 30px; height: 30px; }
+.categories i.local-icon svg { width: 17px; height: 17px; }
+.categories b {
+  grid-column: 2 / 4;
+  height: 5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--c) var(--w), rgba(0,0,0,.07) var(--w));
+}
+.categories em { grid-row: 1 / 3; grid-column: 4; color: var(--muted); font-style: normal; }
+
+.prompt-title { margin: 10px 0 14px; }
+.insights { display: grid; gap: 10px; }
+.insights article,
+.report-insight article {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(255,255,255,.72);
+  border-radius: 17px;
+  background: rgba(255,255,255,.47);
+  box-shadow: 0 12px 24px rgba(72, 54, 31, .08);
+}
+.insights .tile,
+.report-insight .tile { width: 38px; height: 38px; border-radius: 10px; }
+.insights .tile > .local-icon,
+.report-insight .tile > .local-icon { width: 20px; height: 20px; }
+.insights p,
+.report-insight p { margin-top: 5px; color: var(--ink); font-size: 14px; line-height: 1.45; }
+
+.profile-card {
+  position: relative;
+  align-items: center;
+  gap: 14px;
+  margin-top: 26px;
+  flex-wrap: wrap;
+}
+.profile-form h2 { margin-bottom: 12px; }
+.profile-form label {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 700;
+}
+.profile-form input {
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid rgba(20,83,45,.12);
+  border-radius: 13px;
+  color: var(--ink);
+  background: rgba(255,255,255,.65);
+  font: inherit;
+  outline: none;
+}
+.profile-form button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border-radius: 14px;
+  color: #fff;
+  background: var(--green);
+  font-weight: 800;
+}
+.profile-card p { color: rgba(255,255,255,.75); font-size: 13px; }
+.upgrade {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px;
+  border-radius: 13px;
+  background: rgba(255,255,255,.15);
+}
+.upgrade small { display: block; color: rgba(255,255,255,.82); }
+.upgrade button { padding: 10px 18px; border-radius: 12px; background: #ffd04a; font-weight: 700; }
+.settings p {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 13px 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+.settings select {
+  margin-left: auto;
+  max-width: 112px;
+  border: 0;
+  color: var(--green);
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  outline: none;
+}
+.settings p { cursor: pointer; }
+.settings p.is-active {
+  margin-inline: -8px;
+  padding: 10px 8px;
+  border-radius: 13px;
+  color: var(--green);
+  background: rgba(20,83,45,.08);
+  font-weight: 700;
+}
+.settings p > .local-icon { width: 18px; height: 18px; }
+.settings span { margin-left: auto; color: var(--muted); }
+
+.nav {
+  position: sticky;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 64px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 7px 10px;
+  border-radius: 22px;
+  background: rgba(255,255,255,.82);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 26px rgba(54,41,24,.11), inset 0 1px rgba(255,255,255,.85);
+}
+.nav button {
+  display: grid;
+  place-items: center;
+  min-width: 50px;
+  gap: 3px;
+  color: #5f6863;
+  background: transparent;
+  font-size: 11px;
+}
+.nav button > .local-icon { width: 19px; height: 19px; }
+.nav button.active { color: var(--green); font-weight: 700; }
+.nav button.active .local-icon {
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(20,83,45,.12);
+}
+
+.local-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: currentColor;
+  line-height: 1;
+  vertical-align: middle;
+}
+.local-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: end center;
+  padding: 22px;
+  background: rgba(17, 28, 22, .28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease;
+}
+.modal.open { opacity: 1; pointer-events: auto; }
+.sheet {
+  position: relative;
+  width: min(100%, 386px);
+  padding: 22px;
+  border-radius: 24px;
+  transform: translateY(24px);
+  transition: transform .24s ease;
+}
+.modal.open .sheet { transform: translateY(0); }
+.close-sheet {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--green);
+  background: rgba(255,255,255,.68);
+}
+.sheet-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  color: #fff;
+  background: radial-gradient(circle at 25% 20%, #43b86a, var(--green));
+}
+.sheet-icon > .local-icon { width: 24px; height: 24px; }
+.close-sheet > .local-icon { width: 18px; height: 18px; }
+.sheet-copy { margin: 6px 0 18px; font-size: 14px; }
+.sheet label {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+.sheet input, .sheet select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgba(20,83,45,.12);
+  border-radius: 13px;
+  color: var(--ink);
+  background: rgba(255,255,255,.68);
+  font: inherit;
+  outline: none;
+}
+.save-entry {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 18px;
+  border-radius: 15px;
+  color: #fff;
+  background: var(--green);
+  font-weight: 700;
+}
+.toast {
+  position: fixed;
+  z-index: 12;
+  left: 50%;
+  bottom: 24px;
+  width: min(360px, calc(100vw - 36px));
+  padding: 13px 16px;
+  border-radius: 15px;
+  color: #fff;
+  background: rgba(6, 61, 36, .94);
+  box-shadow: 0 18px 34px rgba(6, 61, 36, .24);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 14px);
+  transition: opacity .22s ease, transform .22s ease;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 820px) {
+  .showcase { display: block; min-height: 100vh; padding: 0; background: var(--cream); }
+  .phone { display: none; width: 100%; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
+  .phone.active { display: block; }
+}
+@media (max-width: 390px) {
+  .phone { padding: 18px 16px 14px; }
+  .login-hero { margin-top: 10px; }
+  .login-hero h1 { font-size: 31px; }
+  .login-card { padding: 16px; }
+  .summary-grid article { padding: 18px 12px; }
+  .summary-grid strong { margin-left: 0; }
+  .mini-cards { gap: 7px; }
+  .mini-cards article { padding: 13px 10px; }
+  .segments { gap: 7px; }
+  .segments span, .segments b { padding-inline: 12px; }
+  .donut { width: 148px; height: 148px; }
+  .donut > div { width: 106px; height: 106px; }
+}
+    
+
+/* ── Dark Mode ───────────────────────────── */
+html[data-dark] { --ink:#d4eadb;--muted:#6d8f79;--cream:#0a1510;--bg-body:radial-gradient(circle at 10% 10%,rgba(10,40,20,.9),transparent 32%),radial-gradient(circle at 90% 18%,rgba(5,25,12,.8),transparent 28%),linear-gradient(135deg,#0b1a10,#0d1f15 42%,#091410);--bg-phone:radial-gradient(circle at 18% 16%,rgba(20,50,30,.95),transparent 32%),radial-gradient(circle at 80% 8%,rgba(15,35,22,.9),transparent 34%),linear-gradient(160deg,rgba(14,30,20,.95),rgba(10,22,15,.85));--card-bg:rgba(20,50,32,.55);--input-bg:rgba(255,255,255,.07);--nav-bg:rgba(8,22,14,.9);--glass-bg:rgba(15,40,25,.6);--glass-border:rgba(255,255,255,.07);--tx-bg:rgba(15,40,25,.45);--empty-bg:rgba(20,50,32,.3);--sheet-bg:rgba(255,255,255,.07);--smart-bg:rgba(20,55,34,.65);--soft-shadow:0 16px 30px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.05); }
+html[data-dark] body { color:var(--ink);background:var(--bg-body); }
+html[data-dark] .phone { background:var(--bg-phone);border-color:rgba(255,255,255,.06);box-shadow:0 26px 50px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.05); }
+html[data-dark] .glass { background:var(--glass-bg);border-color:var(--glass-border); }
+html[data-dark] .summary-grid article { background:var(--card-bg);border-color:rgba(255,255,255,.06); }
+html[data-dark] .nav { background:var(--nav-bg); }
+html[data-dark] .nav button { color:#5a7a68; }
+html[data-dark] .nav button.active { color:var(--mint); }
+html[data-dark] h2,html[data-dark] h3 { color:var(--ink); }
+html[data-dark] p { color:var(--muted); }
+html[data-dark] .topbar p,html[data-dark] .page-head p { color:var(--mint); }
+html[data-dark] .tx-row { background:var(--tx-bg); }
+html[data-dark] .login-card input,html[data-dark] .sheet input,html[data-dark] .sheet select,html[data-dark] .profile-form input { background:var(--input-bg);color:var(--ink);border-color:rgba(255,255,255,.12); }
+html[data-dark] .sheet { background:rgba(12,30,20,.92);border-color:rgba(255,255,255,.08); }
+html[data-dark] .modal { background:rgba(0,0,0,.6); }
+html[data-dark] .close-sheet { background:rgba(255,255,255,.1);color:var(--mint); }
+html[data-dark] .mood { background:rgba(15,40,25,.5); }
+html[data-dark] .mood p { color:var(--ink); }
+html[data-dark] .settings p { color:var(--ink); }
+html[data-dark] .tabs b,html[data-dark] .tabs span { color:var(--muted); }
+html[data-dark] .tabs .is-active { color:var(--mint);border-bottom-color:var(--mint); }
+html[data-dark] .segments span,html[data-dark] .segments b { background:rgba(255,255,255,.08);color:var(--muted); }
+html[data-dark] .segments .is-active { background:var(--green);color:#fff; }
+html[data-dark] .donut>div { background:#0d1f16; }
+html[data-dark] .legend p { background:rgba(20,50,32,.45); }
+html[data-dark] .api-modal-box { background:rgba(10,25,16,.96);border-color:rgba(255,255,255,.08); }
+html[data-dark] .provider-card { background:rgba(20,50,32,.5);border-color:rgba(255,255,255,.1); }
+html[data-dark] .provider-card.selected { border-color:var(--mint);background:rgba(67,184,106,.1); }
+html[data-dark] .budget-modal-box { background:rgba(10,25,16,.97);border-color:rgba(255,255,255,.08); }
+
+/* ── Card top layout ─────────────────────── */
+.card-top { display:flex;align-items:center;gap:7px;margin-bottom:6px; }
+.summary-grid p { display:inline;margin:0;font-size:12px;color:#3e4b45;font-weight:600; }
+.summary-grid strong { display:block;margin:0;font-size:15px;font-weight:800;letter-spacing:-.4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+html[data-dark] .summary-grid p { color:#7aad8f; }
+html[data-dark] .card-top p { color:#7aad8f; }
+
+/* ── Smart Input Bar ─────────────────────── */
+.smart-bar { margin-bottom:16px;padding:10px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.62);background:rgba(255,255,255,.55);backdrop-filter:blur(18px);box-shadow:var(--soft-shadow); }
+html[data-dark] .smart-bar { background:rgba(20,55,34,.65);border-color:rgba(255,255,255,.08); }
+.smart-bar-row { display:flex;align-items:center;gap:8px; }
+.smart-magic { font-size:18px;flex-shrink:0;line-height:1; }
+.smart-input-field { flex:1;min-height:40px;padding:0 12px;border:1px solid rgba(20,83,45,.1);border-radius:12px;color:var(--ink);background:rgba(255,255,255,.68);font:inherit;font-size:14px;outline:none;transition:border-color .18s; }
+html[data-dark] .smart-input-field { background:rgba(255,255,255,.07);color:var(--ink);border-color:rgba(255,255,255,.1); }
+.smart-send-btn { display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#fff;background:var(--green-glass);box-shadow:0 8px 18px rgba(20,83,45,.18);flex-shrink:0; }
+.smart-send-btn .local-icon { width:18px;height:18px; }
+.smart-ai-badge { display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;color:var(--green);background:rgba(67,184,106,.12); }
+.smart-ai-badge .local-icon { width:11px;height:11px; }
+.smart-ai-badge.ai-on { color:#fff;background:var(--green); }
+.smart-preview { display:none;margin-top:10px;padding:12px;border-radius:14px;border:1px solid rgba(20,83,45,.14);background:rgba(255,255,255,.6);animation:screenIn .18s ease both; }
+html[data-dark] .smart-preview { background:rgba(20,60,35,.7);border-color:rgba(67,184,106,.2); }
+.smart-preview.show { display:block; }
+.smart-preview-head { display:flex;align-items:center;gap:8px;margin-bottom:8px; }
+.smart-preview-icon { display:grid;place-items:center;width:32px;height:32px;border-radius:10px;color:#fff;background:var(--green);flex-shrink:0; }
+.smart-preview-icon .local-icon { width:17px;height:17px; }
+.smart-preview-icon.expense { background:var(--red); }
+.smart-preview-icon.investment { background:var(--gold); }
+.smart-preview-label { font-size:13px;color:var(--muted); }
+.smart-preview-amount { font-size:18px;font-weight:800;color:var(--ink); }
+.smart-preview-actions { display:flex;gap:8px;margin-top:10px; }
+.smart-preview-actions button { flex:1;min-height:36px;border-radius:10px;font-size:13px;font-weight:700; }
+.smart-confirm-btn { color:#fff;background:var(--green); }
+.smart-cancel-btn { color:var(--muted);background:rgba(0,0,0,.06); }
+.loading-dots { display:inline-flex;gap:4px;align-items:center; }
+.loading-dots span { width:6px;height:6px;border-radius:50%;background:currentColor;animation:bounceDot 1.2s infinite ease-in-out both; }
+.loading-dots span:nth-child(1){animation-delay:-.32s}
+.loading-dots span:nth-child(2){animation-delay:-.16s}
+.loading-dots span:nth-child(3){animation-delay:0s}
+
+/* ── Animations ──────────────────────────── */
+@keyframes screenIn { from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes fadeUp { from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)} }
+@keyframes popIn { 0%{opacity:0;transform:scale(.72)}68%{transform:scale(1.07)}100%{opacity:1;transform:scale(1)} }
+@keyframes slideUp { from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:translateY(0)} }
+@keyframes countUp { from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes bounceDot { 0%,80%,100%{transform:scale(0)}40%{transform:scale(1.1)} }
+@keyframes wiggle { 0%,100%{transform:rotate(0deg)}20%{transform:rotate(-8deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(5deg)} }
+@keyframes navPop { 0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)} }
+@keyframes micPulse { 0%,100%{box-shadow:0 0 0 0 rgba(229,57,53,.5),0 14px 28px rgba(20,83,45,.16)}50%{box-shadow:0 0 0 12px rgba(229,57,53,0),0 14px 28px rgba(20,83,45,.16)} }
+@keyframes confettiFall { 0%{opacity:1;transform:translateY(0) rotate(0deg) scale(1)}100%{opacity:0;transform:translateY(90px) rotate(720deg) scale(.4)} }
+@keyframes pulseGreen { 0%,100%{box-shadow:0 0 0 0 rgba(67,184,106,.5)}50%{box-shadow:0 0 0 10px rgba(67,184,106,0)} }
+@keyframes splashOrb1 { 0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(20px,20px) scale(1.1)} }
+@keyframes splashOrb2 { 0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-16px,-16px) scale(1.08)} }
+@keyframes splashRIn { 0%{transform:scale(0) rotate(-15deg);opacity:0}60%{transform:scale(1.12) rotate(3deg);opacity:1}80%{transform:scale(.95) rotate(-1deg)}100%{transform:scale(1) rotate(0deg);opacity:1} }
+@keyframes splashRing { 0%{transform:scale(1);opacity:.7}100%{transform:scale(2.2);opacity:0} }
+@keyframes splashTextIn { from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1} }
+@keyframes splashBarGrow { 0%{width:0%}60%{width:75%}100%{width:100%} }
+@keyframes splashExit { 0%{opacity:1;transform:scale(1)}40%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.12);pointer-events:none} }
+@keyframes splashParticleFloat { 0%{transform:translateY(0) rotate(0deg) scale(1);opacity:0}10%{opacity:1}90%{opacity:.4}100%{transform:translateY(-90vh) rotate(25deg) scale(.6);opacity:0} }
+@keyframes pageSlideLeft { from{opacity:0;transform:translateX(32px)}to{opacity:1;transform:translateX(0)} }
+@keyframes pageSlideRight { from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:translateX(0)} }
+@keyframes barGrow { from{width:0 !important} }
+@keyframes ripple { from{transform:scale(0);opacity:.5}to{transform:scale(3);opacity:0} }
+@keyframes floatBadge { 0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)} }
+@keyframes toastSlide { 0%{opacity:0;transform:translate(-50%,20px) scale(.92)}60%{transform:translate(-50%,-3px) scale(1.01)}100%{opacity:1;transform:translate(-50%,0) scale(1)} }
+@keyframes smartPreviewIn { 0%{opacity:0;transform:translateY(-10px) scale(.96)}70%{transform:translateY(2px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)} }
+@keyframes cardSave { 0%{transform:scale(1)}30%{transform:scale(.96)}65%{transform:scale(1.04)}100%{transform:scale(1)} }
+
+.phone.active { animation:pageSlideLeft .3s cubic-bezier(.22,.68,0,1.2) both; }
+.summary-grid article:nth-child(1){animation:fadeUp .36s .05s ease both}
+.summary-grid article:nth-child(2){animation:fadeUp .36s .12s ease both}
+.summary-grid article:nth-child(3){animation:fadeUp .36s .19s ease both}
+.summary-grid article:nth-child(4){animation:fadeUp .36s .26s ease both}
+.tracker{animation:fadeUp .38s .1s ease both}
+.quick{animation:fadeUp .38s .18s ease both}
+.transactions{animation:fadeUp .38s .24s ease both}
+.tx-row{animation:fadeUp .28s ease both}
+.smart-bar{animation:fadeUp .32s .04s ease both}
+.smart-preview.show{animation:smartPreviewIn .28s cubic-bezier(.22,.68,0,1.2) both}
+.budget-bar-fill{animation:barGrow .6s cubic-bezier(.22,.68,0,1.2) both}
+.smart-ai-badge.ai-on{animation:floatBadge 2.4s ease-in-out infinite}
+.api-modal-box{animation:popIn .28s cubic-bezier(.22,.68,0,1.2) both}
+.budget-modal-box{animation:popIn .28s cubic-bezier(.22,.68,0,1.2) both}
+.toast.show{animation:toastSlide .36s cubic-bezier(.22,.68,0,1.2) both}
+.modal.open .sheet{animation:slideUp .3s cubic-bezier(.22,.68,0,1.2) both}
+.api-key-status.on{animation:pulseGreen 2s infinite}
+.quick button.mic-recording{background:linear-gradient(135deg,#e53935,#b71c1c)!important;animation:micPulse .8s ease-in-out infinite!important}
+.mood-face{animation:floatBadge 3s ease-in-out infinite}
+.ripple-host{position:relative;overflow:hidden}
+.ripple-el{position:absolute;border-radius:50%;width:60px;height:60px;margin:-30px;background:rgba(255,255,255,.35);pointer-events:none;animation:ripple .5s ease-out forwards}
+.confetti-dot{position:fixed;z-index:9999;border-radius:50%;width:8px;height:8px;pointer-events:none;animation:confettiFall .8s ease-out forwards}
+.nav button.active .local-icon{animation:navPop .32s cubic-bezier(.22,.68,0,1.2) both}
+
+/* ── Splash Screen ───────────────────────── */
+#rapi-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#0b2518 0%,#0d3020 40%,#071a0f 100%);overflow:hidden}
+#rapi-splash::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(67,184,106,.22) 0%,transparent 70%);top:-80px;left:-80px;animation:splashOrb1 3s ease-in-out infinite}
+#rapi-splash::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,208,74,.14) 0%,transparent 70%);bottom:-60px;right:-60px;animation:splashOrb2 4s ease-in-out infinite}
+.splash-particle{position:absolute;font-size:11px;font-weight:700;color:rgba(67,184,106,.3);pointer-events:none;animation:splashParticleFloat linear infinite}
+.splash-logo-wrap{position:relative;display:flex;flex-direction:column;align-items:center;gap:0}
+.splash-r{display:grid;place-items:center;width:96px;height:96px;border-radius:28px;background:radial-gradient(circle at 30% 25%,#43b86a,#0d5c2a 70%);box-shadow:0 20px 48px rgba(0,0,0,.45),inset 0 1px rgba(255,255,255,.22);font-size:0;transform:scale(0) rotate(-15deg);opacity:0;animation:splashRIn .7s .2s cubic-bezier(.22,.68,0,1.3) forwards}
+.splash-ring{position:absolute;width:96px;height:96px;border-radius:30px;border:2px solid rgba(67,184,106,.5);opacity:0;animation:splashRing .8s .85s ease-out forwards}
+.splash-name{margin-top:20px;font-size:34px;font-weight:900;color:#fff;letter-spacing:-1px;transform:translateY(16px);opacity:0;animation:splashTextIn .5s .75s cubic-bezier(.22,.68,0,1.2) forwards}
+.splash-name span{color:#43b86a}
+.splash-tagline{margin-top:8px;font-size:13px;font-weight:700;color:rgba(255,255,255,.45);letter-spacing:2px;text-transform:uppercase;transform:translateY(12px);opacity:0;animation:splashTextIn .5s .95s cubic-bezier(.22,.68,0,1.2) forwards}
+.splash-bar-wrap{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);width:120px;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0;animation:splashTextIn .4s 1.1s ease forwards}
+.splash-bar-track{width:100%;height:3px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.splash-bar-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#43b86a,#86efac);animation:splashBarGrow 1.1s 1.15s cubic-bezier(.22,.68,0,1) forwards}
+.splash-bar-label{font-size:11px;font-weight:700;color:rgba(255,255,255,.3);letter-spacing:1px;text-transform:uppercase}
+#rapi-splash.exit{animation:splashExit .55s cubic-bezier(.7,0,.3,1) forwards}
+#rapi-splash.fast .splash-r{animation-duration:.4s;animation-delay:.05s}
+#rapi-splash.fast .splash-name{animation-delay:.35s}
+#rapi-splash.fast .splash-tagline{animation-delay:.45s}
+#rapi-splash.fast .splash-bar-wrap{animation-delay:.5s}
+#rapi-splash.fast .splash-bar-fill{animation-duration:.6s;animation-delay:.55s}
+
+/* ── Budget Monitor ──────────────────────── */
+.budget-section{margin-top:18px;padding:18px;border-radius:var(--radius)}
+.budget-item{display:grid;gap:6px;margin-top:14px;padding:12px;border-radius:14px;background:rgba(255,255,255,.42);border:1px solid rgba(255,255,255,.6)}
+html[data-dark] .budget-item{background:rgba(15,40,25,.5)}
+.budget-item-head{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.budget-item-head strong{color:var(--ink);font-weight:700}
+.budget-item-amounts{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.budget-bar-bg{height:8px;border-radius:99px;background:rgba(0,0,0,.07);overflow:hidden}
+html[data-dark] .budget-bar-bg{background:rgba(255,255,255,.1)}
+.budget-bar-fill{height:100%;border-radius:99px;background:var(--mint);transition:width .4s ease}
+.budget-bar-fill.warn{background:#f2a300}
+.budget-bar-fill.over{background:var(--red)}
+.budget-edit-btn{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;color:var(--green);background:rgba(20,83,45,.08);border:none;cursor:pointer}
+.budget-alert{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700}
+.budget-alert.warn{color:#f2a300;background:rgba(242,163,0,.12)}
+.budget-alert.over{color:var(--red);background:rgba(229,57,53,.12)}
+
+/* ── Portfolio redesign ──────────────────── */
+.portfolio article{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:10px;border-radius:14px;background:var(--tx-bg);border:1px solid rgba(255,255,255,.55);transition:transform .18s ease,box-shadow .18s ease}
+.portfolio article:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(20,83,45,.08)}
+.portfolio-icon{display:grid;place-items:center;width:38px;height:38px;flex-shrink:0;border-radius:12px;font-size:17px;line-height:1;background:linear-gradient(135deg,rgba(67,184,106,.18),rgba(20,83,45,.1));border:1px solid rgba(67,184,106,.2)}
+.portfolio-info{flex:1;min-width:0}
+.portfolio-name{font-size:14px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.portfolio-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.portfolio-val{text-align:right;flex-shrink:0}
+.portfolio-amount{font-size:14px;font-weight:800;color:var(--ink)}
+.portfolio-label{font-size:11px;color:var(--muted);margin-top:2px}
+.portfolio-pct{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;color:#18763a;background:rgba(67,184,106,.13)}
+
+/* ── Receipt ─────────────────────────────── */
+.receipt-preview{position:relative;margin-top:10px;border-radius:14px;overflow:hidden;border:1px solid rgba(20,83,45,.15);background:rgba(255,255,255,.5)}
+.receipt-preview img{width:100%;max-height:160px;object-fit:cover;display:block;border-radius:13px 13px 0 0}
+.receipt-preview-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12px;font-weight:700;color:var(--green);background:rgba(67,184,106,.08)}
+.receipt-preview-bar .local-icon{width:14px;height:14px}
+.receipt-remove-btn{margin-left:auto;padding:3px 8px;border-radius:8px;font-size:11px;font-weight:700;color:var(--red);background:rgba(229,57,53,.1);border:0;cursor:pointer}
+.tx-receipt-thumb{width:28px;height:28px;border-radius:7px;object-fit:cover;border:1px solid rgba(20,83,45,.12);cursor:pointer;transition:transform .18s ease;flex-shrink:0}
+.tx-receipt-thumb:hover{transform:scale(1.08)}
+.receipt-lightbox{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);padding:24px;opacity:0;pointer-events:none;transition:opacity .22s ease}
+.receipt-lightbox.open{opacity:1;pointer-events:auto}
+.receipt-lightbox img{max-width:min(100%,420px);max-height:85vh;border-radius:18px;object-fit:contain;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:popIn .28s cubic-bezier(.22,.68,0,1.2) both}
+.receipt-lightbox-close{position:absolute;top:20px;right:20px;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:18px;border:0;cursor:pointer}
+
+/* ── API Key Modal ───────────────────────── */
+.api-overlay{position:fixed;inset:0;z-index:14;display:grid;place-items:center;padding:22px;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .22s ease;backdrop-filter:blur(4px)}
+.api-overlay.open{opacity:1;pointer-events:auto}
+.api-modal-box{position:relative;width:min(100%,380px);padding:24px;border-radius:26px;background:rgba(252,248,242,.97);border:1px solid rgba(255,255,255,.8);box-shadow:0 24px 50px rgba(20,83,45,.18);max-height:90vh;overflow-y:auto}
+.api-modal-box::-webkit-scrollbar{width:0}
+.api-modal-close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--muted);background:rgba(0,0,0,.06)}
+.api-modal-close .local-icon{width:16px;height:16px}
+.api-steps{display:flex;gap:6px;margin:14px 0}
+.api-step{flex:1;text-align:center}
+.api-step-dot{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;margin:0 auto 4px;font-size:13px;font-weight:800;background:rgba(0,0,0,.07);color:var(--muted)}
+.api-step.done .api-step-dot{background:var(--mint);color:#fff}
+.api-step.active .api-step-dot{background:var(--green);color:#fff}
+.api-step p{font-size:11px;color:var(--muted)}
+.api-step-line{flex:none;width:24px;align-self:center;height:2px;background:rgba(0,0,0,.1);margin-bottom:18px}
+.api-modal-content{margin-top:14px}
+.api-modal-content h3{font-size:17px;color:var(--ink)}
+.api-modal-content>p{font-size:13px;margin-top:6px;line-height:1.5}
+.api-modal-link{display:inline-flex;align-items:center;gap:4px;margin-top:10px;padding:8px 14px;border-radius:10px;font-size:13px;font-weight:700;color:#fff;background:var(--green);text-decoration:none}
+.api-key-input{width:100%;min-height:46px;margin-top:14px;padding:0 14px;border:1px solid rgba(20,83,45,.15);border-radius:13px;font:inherit;font-size:13px;color:var(--ink);background:var(--input-bg);outline:none;letter-spacing:.5px}
+.api-key-input:focus{border-color:rgba(20,83,45,.32);box-shadow:0 0 0 3px rgba(20,83,45,.07)}
+.api-modal-action{width:100%;min-height:46px;margin-top:14px;border-radius:13px;color:#fff;background:var(--green);font-weight:800;font-size:15px}
+.api-test-result{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;display:none}
+.api-test-result.ok{background:rgba(67,184,106,.12);color:#18763a;display:block}
+.api-test-result.fail{background:rgba(229,57,53,.1);color:var(--red);display:block}
+.provider-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.provider-card{position:relative;display:flex;flex-direction:column;gap:4px;padding:12px 12px 10px;border:2px solid rgba(0,0,0,.08);border-radius:16px;cursor:pointer;background:rgba(255,255,255,.6);transition:border-color .18s,box-shadow .18s,transform .15s;text-align:left}
+.provider-card:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(20,83,45,.1)}
+.provider-card.selected{border-color:var(--green);background:rgba(20,83,45,.06);box-shadow:0 0 0 3px rgba(20,83,45,.08)}
+.provider-card-emoji{font-size:22px;line-height:1;margin-bottom:2px}
+.provider-card-name{font-size:14px;font-weight:800;color:var(--ink)}
+.provider-card-desc{font-size:11px;color:var(--muted);line-height:1.3}
+.provider-badge{display:inline-block;margin-top:6px;padding:2px 7px;border-radius:99px;font-size:10px;font-weight:800}
+.provider-badge.free{color:#18763a;background:rgba(67,184,106,.15)}
+.provider-badge.paid{color:#b45309;background:rgba(245,158,11,.12)}
+.provider-badge.rec{color:#fff;background:var(--green)}
+.provider-check{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:var(--green);display:none;place-items:center}
+.provider-card.selected .provider-check{display:grid}
+.provider-check::after{content:"✓";color:#fff;font-size:11px;font-weight:900}
+.api-key-hint{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(20,83,45,.06);font-size:12px;color:var(--green);font-weight:600}
+
+/* ── Budget Overlay ──────────────────────── */
+.budget-overlay{position:fixed;inset:0;z-index:14;display:grid;place-items:center;padding:22px;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .22s ease}
+.budget-overlay.open{opacity:1;pointer-events:auto}
+.budget-modal-box{width:min(100%,340px);padding:22px;border-radius:24px;background:rgba(252,248,242,.97);border:1px solid rgba(255,255,255,.8);box-shadow:0 24px 50px rgba(20,83,45,.18)}
+.budget-modal-box h3{color:var(--ink);margin-bottom:4px}
+.budget-modal-box p{font-size:13px;margin-bottom:14px}
+.budget-modal-input{width:100%;min-height:46px;padding:0 14px;border:1px solid rgba(20,83,45,.15);border-radius:13px;font:inherit;font-size:14px;color:var(--ink);background:var(--input-bg);outline:none;margin-top:4px}
+.budget-modal-actions{display:flex;gap:8px;margin-top:14px}
+.budget-modal-actions button{flex:1;min-height:44px;border-radius:12px;font-weight:700}
+.budget-save-btn{color:#fff;background:var(--green)}
+.budget-close-btn{color:var(--muted);background:rgba(0,0,0,.06)}
+
+/* ── Google Login / Firebase ─────────────── */
+.google-login-btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;margin-top:4px;border-radius:16px;border:1.5px solid rgba(20,83,45,.15);color:var(--ink);background:rgba(255,255,255,.85);font-weight:700;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.06),inset 0 1px rgba(255,255,255,.9);transition:transform .18s ease,box-shadow .18s ease}
+.google-login-btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(0,0,0,.1),inset 0 1px rgba(255,255,255,.9)}
+.login-divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
+.login-divider::before,.login-divider::after{content:"";flex:1;height:1px;background:rgba(20,83,45,.12)}
+.sync-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;transition:all .3s ease}
+.sync-badge.synced{color:#18763a;background:rgba(67,184,106,.12)}
+.sync-badge.syncing{color:#b45309;background:rgba(245,158,11,.12)}
+.sync-badge.offline{color:var(--muted);background:rgba(0,0,0,.06)}
+.sync-badge.error{color:var(--red);background:rgba(229,57,53,.1)}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.sync-badge.syncing .sync-dot{animation:bounceDot .8s infinite ease-in-out both}
+.firebase-user-card{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,rgba(20,83,45,.1),rgba(67,184,106,.06));border:1px solid rgba(67,184,106,.2)}
+html[data-dark] .firebase-user-card{background:rgba(67,184,106,.08);border-color:rgba(67,184,106,.15)}
+.firebase-user-photo{width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(67,184,106,.3)}
+.firebase-user-photo-placeholder{width:44px;height:44px;border-radius:50%;background:var(--green-glass);color:#fff;display:grid;place-items:center;font-size:18px;font-weight:800;flex-shrink:0}
+.firebase-user-info{flex:1;min-width:0}
+.firebase-user-name{font-size:14px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.firebase-user-email{font-size:12px;color:var(--muted);margin-top:2px}
+.firebase-user-status{font-size:11px;color:#18763a;font-weight:700;margin-top:3px}
+.sync-now-btn{padding:7px 13px;border-radius:10px;border:0;font:inherit;font-size:12px;font-weight:800;color:#fff;background:var(--green);cursor:pointer;flex-shrink:0}
+
+/* ── PWA Banner ──────────────────────────── */
+.pwa-banner{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,rgba(20,83,45,.12),rgba(67,184,106,.08));border:1px solid rgba(67,184,106,.25)}
+.pwa-banner-icon{font-size:28px;flex-shrink:0;line-height:1}
+.pwa-banner-text{flex:1;min-width:0}
+.pwa-banner-text strong{display:block;font-size:14px;color:var(--ink);font-weight:800}
+.pwa-banner-text span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.pwa-install-btn{flex-shrink:0;padding:8px 14px;border-radius:12px;border:0;font:inherit;font-size:13px;font-weight:800;color:#fff;background:var(--green);cursor:pointer;box-shadow:0 6px 16px rgba(20,83,45,.2)}
+
+/* ── API Key Card in Profile ─────────────── */
+.api-key-card{margin-top:18px;padding:16px;border-radius:18px;border:1px solid rgba(67,184,106,.2);background:rgba(255,255,255,.4)}
+html[data-dark] .api-key-card{background:rgba(15,40,25,.6);border-color:rgba(255,255,255,.08)}
+.api-key-card-head{display:flex;align-items:center;gap:10px}
+.api-key-card-head .api-emoji{font-size:22px;line-height:1}
+.api-key-card-head h3{font-size:15px;color:var(--ink)}
+.api-key-status{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:800}
+.api-key-status.off{color:var(--muted);background:rgba(0,0,0,.06)}
+.api-key-status.on{color:#fff;background:var(--mint)}
+.api-setup-btn{width:100%;min-height:40px;margin-top:12px;border-radius:12px;color:#fff;background:var(--green-glass);font-weight:700;font-size:14px}
+
+/* ── Login screen logo fix ───────────────── */
+.login-logo{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;font-size:0;overflow:hidden}
+
+/* ── Summary grid icon size ──────────────── */
+.icon,.tile{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px}
+.icon>.local-icon{width:18px;height:18px}
+
+/* ── Reset confirm overlay ───────────────── */
+
+</style>
+</head>
+<body>
+
+<!-- ── SPLASH SCREEN ──────────────────────────────────────── -->
+<div id="rapi-splash" aria-label="Loading Rapi" role="status">
+  <div class="splash-logo-wrap">
+    <div class="splash-ring"></div>
+    <div class="splash-r"><img src="data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAH0AfQDASIAAhEBAxEB/8QAHAABAAICAwEAAAAAAAAAAAAAAAECAwYEBQcI/8QATBABAAIBAgQDAwcGCwYEBwAAAAECAwQRBQYhMRJRYQdBcRMigZGxstEyNXN0kqEIFBUzQlNyk8HC8BYjUmKi4RckNEQlNkNWY2SC/8QAHAEBAAIDAQEBAAAAAAAAAAAAAAECAwQFBgcI/8QANhEBAAIBAwEFBQYFBQEAAAAAAAECAwQFETEGEiFBUTNhcZHREzJCgaGxFRZSwfAiIyRi8SX/2gAMAwEAAhEDEQA/APjIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAd5wXlTj/ABfe2k4dljHHfJkjwV+iZ7/Q2rhHsq4hlr4+Ka/Dpf8AkxR452+PSI/eibRHVr5dXhw/ftEPOR7LpPZbwDFkrbPq9bqNu9ZtFaz9Ubu4xcjcp4o2/kmloj/jyXn/ABUnLWGhk3vS06cz8I+vDwIfQVeTuVo6V4LpdvWJlaeUuVo6fyJo5n+wfa1Yv4/pvSf0+r57H0H/ALJcsd/5D0cf/wAInlTln3cE0X92j7Wqf49p/Sf0+r59H0FblXlmI68E0X92xX5V5antwXR/sJ+1gjftPPlP6fV4EPeJ5W5ajf8A+DaSJ/sObwf2f6HjGo+Q4Zy1h1NomPFNcUeGvxtO0RHxmFL6nHjibXniIZMe8YslorStpmfLh89D7B4T7A+Bz4b8VwaLFG29sWnw+Kfh4rdI+iJ+LZdN7F/ZtgxeC/LOn1Ex/Ty2tvP7MxDzuq7X7dgnjmbfCPrw9Npdr1eoiJ7ndj3/AOS+GR92f+Efs2iP/lDhv1W/FS3sm9m8duUeHfVP4tL+e9v/AKLfKPq6EdndTP4o/X6PhYfclvZP7OP/ALR4f9VvxY7+yn2cx25S4fH0W/Ejt3t8/gt8o+q8dmtVP4o/X6Ph8fbGT2WezyO3KnD4/a/Fgv7L/Z7HblXQR9FvxWjtzoJ/Bb5R9Vv5X1f9VfnP0fFw+yr+zPkCO3K2g/Zn8WK3s25DjtyxoP2J/FaO2+gn8NvlH1T/ACtq/wCqvzn6PjofYN/Z1yLHbljh392xT7PuSI7cs8O/u1o7a6Gfw2+UfU/lbV/1V+c/R8hj66nkDknt/szw7+6eM/whuXOC8A4hwi/B9Dj0canFk+Vpj6VmazXadvhb3N/bu0ml1+aMOOJiZ9ePL82prdj1Gjxfa3mJj3f+PKwHoXFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGTT4M2pz0wafFfLlvO1aUrvMz8Gw8pcn8S49emWazptFv1z3jvG/9GPf9j1zl7gHCuBYppoNLEWn8rLb517fGZ7fYpbJFXP1e44tN4dben1eectezbX6zHGfi+adDj36YoiJyTH2R+96HwLlbgPB/DfR6HHOasfzuT5999us7z23+p2u8pife17ZLS85qdyz5+Y54j0hlidoiKxERHuhM3lh8fVaJ6KObK8TPfdEyrEkzvPRLHK28wR5q+KETO6yJTNt+iPFspvCtrRAQvad4Y5tbfaJ6zO2yvimbRWsTMzO0bRvMy9l9mvIWPhmPHxjjWGt+ITtbDhtG8YPKZj33+z49ubuW5YtBi7+SfHyh1tp2nPuWaMeOPDzn0dDyR7Ns2rrj1/MVb4MExE00sTMZLx53nvWPSOvw9/qWi0ek4fpK6XRabFpsFI+bjxxERHr6zPvmes+9y7T7oYrz5vlu57vqNfbm88R5RD7HtGx6XbqRGOObecz1UtMMV57pvbqw3s4drPQVqraWO9i9mG9u7F1bNa8l7OPkvPmte3Rxst1oqz1rwrlv3cbLfv1WyXcfJboy1qyK3t792C9lr2YLzuzVqIyW9WC9uq12KzLWEck7y8F/hQ5InjHBMX/Dp8lvrtEf5XvPu6PnX+Epqq5+dNPgrPXTaWuO3xn5/wBl4eq7I0724RPpEvPdpb93Rcesw8tAfVHz4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAjrO0PQeR+R7ZL4uI8ax7Yo2tj01o628vHE+70+vyZvZ/yhXHGLi3Faf7zpbBhtH5Pla3r5R7vs9CrLDkyceEOHuO5TSfs8XXzllx+GtK0rWK1iNoiI22j0XiZ98sUTC28Nd5yZ5ZYk38mOJJmd+grwvv1XrPRiiU77CkskyibeU9WObI8ULQpMMk327k33hi8XRE2hKvC839WO1956ypa8Nl9mvLU8zcw1xZ62/iOmiMmptHTeN+lInztMbfCJn3MOpz00+K2W8+ENnS6W+pzVxY4/wBVpbt7G+T4rTHzLxTHEzPXQ4rR2j+tmPPy+vyl6la23ZWvhx4646VilKxERWI2iIjpERHuhS9uu274/um5X12eclunlHufcNo2rHt2njFTr5z6yXt07sF7JvZgvbdx7Wd2lUXsw3t3Te3dgvbbdhmeZbNaotbr3Yr26IvZx8l+/VMVbFa8GW20d3GyX7mW/q4977staskGS/Vgvfum9mC9u7LWqUXt1Yrz6rWlimWWIETKskzCF4hWZRM7dYfJ3tO4jHF+Y9TxOs701Gpyzj/sR4Yp/wBMQ+i/abxmOCcm63NS22o1Ff4tg69fFeJiZj4V8U7+cQ+YuY6+HFpvWb/5X0LsZpJrW+onz8I/u8J2p1kWz008eXMy6YB7p5kAAAAAAAAAAAAAAAAAAAAAAAAAAAAbt7OOWq628cW11ZnT47f7mn/HaJ7z6Rt/r39Bynwe3GuMY9LPirgr87NevurH+M9nsumw4tNgx6fDWKY8dYrWsdIiGPJbuw5e56z7Gvcp96f0hnjp0XidoYolaJ3azyzLFu3VMWYo+K24hk8SfFMMW6dzhXhkmduqPGxeI8SeFZhlm3RE29WKbbIm6YhThk8W3ora7Ha/TZSbdEwcMs23naOs+UPoz2b8Ajl3lfBp8lIrq88Rm1O/eLzHSv0RtHlvEz73jnsi4J/LXOOC+Wvi02ij+M5YmOkzEx4I+m0xO3viJfQlreTwPbLcpju6Ws++f7Po3Yja4nvau8e6P7rXtDDexe2zDks+eWu+l1qi9mC9vUyW6T1YL22ljmeWzSpe20MGTIZL93Gy36piOWzWvCcmRxsl+sl7sN7Rvuy1qyIvbp36uPe3qnJdgvbr3Za1IWtaPNhvbb0JtsxXlkrB0LW96kyiZ67Kx6skQiVunonboiGme1bmyvLnBv4ppMm3FNbWa4dp64qdpyT5T3iPXr7pht6PS5NXmrhxxzMtTWavHpMNs2SfCIee+2LmCvGuZI4dpbxbScO3xxMT0vlmY8c/CNorHwmY7vNOaq+Gmlj+3/ldvpcc+LfvPm67nOvhro/Xx/5X2TQ6Wmkw1w06RD45k1t9ZrZy38+WuAN1ugAAAAAAAAAAAAAAAAAAAAAAAAAAO+5E4dXiPMOGMlZthw/728ee3aPr26e/qSre8UrNp6Q3/kTg88H4PHy2Pw6vPPjy+ceVZ+H7mwb9WOZjtHYiWpaZmeZeL1GWc2Sb282WFonzYot0TEzujhgZYlO7HFjf1QiWTdO7FE9fVbxbR1TCJWm31qzMqTPVE2TwrLJNkTPqxzZE2SjhMz6qzbr0lW1t0YqZMuamLHWbZL2itax3mZnaI+stbuxzKa1m08Q949hnC66HlO/ErV2y6/JNt5jafBSZrWPr8c/CYb7ezg8J0mPhvC9Lw/D/ADemw0xV9YiIjf4ztv8AS5F7dHwzdNXbVau+WfOZffdo0UaTR48MR0iOU3swXv1Rkv36sF7ermT4uzShe7Bkv36mS7jZMi0VbNa8JyX3367ONlv1MmTuwXuy1qvwXtER3YL3396t7dZ2livdlrVJe3kw2t6ovbr3Um0ebLWombKTO6JnqruvECZnqDV+eudeF8raeaXmup4jeu+LS1nrG/abz/Rj98+6O8xtabS5dVkjHirzLW1OpxabHOTLMRDnc5cy6DlfhFtbrLfKZr710+nidrZb7dvSI6bz7o85mIn544vxLW8c4rn4nxDL8pqM1t5mOkVj3REe6IjpEJ45xfiPMHFcnEeJ5py5rdIiI2rSsdq1j3RHl8ZneZmVdNi7TMPqGybLTbsfenxvPWf7R7nyjf8Afb7hfivhSOkM2kx9ujpue6+H+JfC/wDlbLp8e0RLXfaB/wCx2/8Ayf5Xer1ee0VudRH5tVAZHfAAAAAAAAAAAAAAAAAAAAAAAAAAHpXsy0U6fg2TV228WpvvG0/0a9I3/f8AW83x0tkyVpSN7WmIiPOXs/CdLGg4Zp9JExPyVIrMxHeYjupknwcvdsvcw92PNzExMqbwNd5mV4tK0WY/f0T2FeGWLJ8TDE9FonojgleZ67ni3UmUxKVeFplSZRMqzKRabKzaFPFsraRHC03d/wCzbSfyhz3wjBtvFdRGaY922OJv/l2a1afVvvsI0/yvO1su2/yGkyX38pma1+y0ufu+X7HQ5b/9ZdLZ8H2+uxU/7Q98vZhvcvZhvbZ8L55foKlOEZLerBkunJfZxslyIbNa8IyX7uPe5lvtEuPe/dlrC/Bkt3cfJbqm9+7DezJWEovfaGG156l569WOe7NECLT1VmZT1mekfRDouP8ANvLvA62jiPFMFcsf/Rxz8pk38prG8x9O0eraw6fLmt3cdZmfdDBm1GLBXvZLREe+Xd7zMuPxLXaLhukvq+IavDpcFe98loiJnyjzn0jeZ8nk/Mftf1GTxYeX+HxhrPSM+piLW+MUidon4zMejznivFOJ8Y1c6rimtzavLPSLZLTMRHlEdoj0iIh6nQdktRmmLaie5Hp5vLbh2t0+GJrp470+vk9I519q+TLW+h5Zx2xVneJ1uSvzpj/krPb4zvPXtE9XmF7ZtRnvmz5b5ct5m173tM2tM95mZ6zKKY+vZysWLr2e50O3afQ07uGvHv8AN8/3Hds+tv3stvy8kYMXWOjsMGPt0UxYuzlUrtDdlxMl+WWm0Q1b2gWjx6OnviLz9fh/BtMe5pPO2ovm43OK0Rtgx1pXb37x4vr+d+5anVs7ZXnNM+kOjAZHoAAAAAAAAAAAAAAAAAAAAAAAAAAHYcuYb6jj2ix0r4p+WraY9KzvP7ol7BefLpEPMPZ9Xxcy4rbb+DHefh023/e9NtLFk6w8/vNucla/54/+Ji3VO7HEpYnGlkiU7qVndKELxPVMscT1Wm3QVlbdMWY9+huHC0zvKtp6omfeiZjZKOC0qTKZ6KT1ERCJnq9O/g+Y4ni/Fc+3WmClN/SbTP8Alh5dZ61/B7xzGDjWWe1r4KxPwi8z9sOB2pv3NryT68fvD0vZPFF91xRPrP7S9ZvZgyX6JvfpLj5b+r4zD7tWvCMtunRxsl9lr37xu4+SfJkrDJCuS2+/VgvMbepny48eO2TJkrjx0iZta0xEVj3zMz0iPV59zT7WOVOETfDpc1+K6mvTw6Xb5OJ8pyT029a7ujo9v1Grt3cNJt/nq1dTrtPpa85bRDerS4+s1GDSYJ1Grz4tPhjpOTLeK1j4zMxEPAuYvbBzNxGbYuHU0/CsM9vk6xkybeU2tEx9MREtF4jxHiPE885+I63U6zLP9PNkm8x6RMzO0ej1uj7F6i8ROe0V90eMvM6vtjgx8xhr3p9Z8H0Lxz2m8n8NmaxxC2vyR3ppMc3/AOqdqz9Ey0fjPtn1eSbU4NwbDhiekZNVknJO3nFa7RE/GZeVVpv3ZKY3ptL2W0GDiZjvT7/84ea1XarXZuYrPdj3O743zlzRxms49bxjUzitvvixTGOkx5TFYiJ+nd0VaTLPXGy1xdnew4MWGvdx1iPyeezavJmnnJaZ+LBTH2Z6Y/Rmpi2ZqY2RpWyMeLF1jo5WOkdOhSm0s1IOWva8ymlejJHRWOie6GKZ5MuSMeG+S3alZtPTfpEPN9dqL6vWZdTk2i2W82mI7R6R6Ns5w10YOHxpaTMZM87eW1Y7/X2+tprJWPB3ttw9zH3p6yALOiAAAAAAAAAAAAAAAAAAAAAAAAAA2X2cRvx+8+WntP76vRd+jzr2c/n3L+r2+9V6FDDk6vObv7aPgtE7StE7ypHZMSxuVLJvHuTux77pidhEwyR3N1N+iYlCFp6QrvO/obk9UoJnyRNkEyBMqWlMz07qztAiFZl7F7AunA+I3jpE6mI+qkT/AIvG7Tu9i9g07cua/r31c/cq8z2un/5lo98PWdi6xO7U+E/s9IvZx8lvrWvbydBzlzNwnlbhVuI8W1HydN5jHjr1yZbf8NI98/VEe+Yh8nwYL57xjxxMzPSIfbcuWmGk3vMREdXaZslKUtbJetK1iZm1piIiI7zMz2iHlPPntj4Twm99Hy/SnFdVXeJzbzGCk/GOt/o2jyl5Z7RfaNxrnDNbBa06HhcT8zSYrdLbdpvPTxz8eke6I7tMrWej6Rs/Y6lIjJrPGf6fKPj6vB7r2rvaZx6Xwj183ec0828wczZpycX4jly49964Kz4MVPLasdN/Wd59ZdJFWSlGSuN7jFhx4axTHWIiOnDxmbU3y272SZmWOtPRkrT0ZqY2WmNkmWpa7DTH6MtMbNTHGzLXHCGG12KmL0Za4tmStdmSKxsMVrq1ovFYWiq0QhjmyK1heOiNk+4Uklj1Gaun099RknamON7T/r/UrTaIiZmYiIjvLTuZOLTrcs6bBbfTUt0nb8uY9/w/15JrXmW3o9LOa/j92Orr+K63LxDWW1GWZ8qVmfya+6P9e/dxQZXo4iIjiAASAAAAAAAAAAAAAAAAAAAAAAAAAA2X2c/nzL+rW+9V6BM9Xn/s6/PmX9Wt96rfplhydXnd29tHwW3TEqRK0T1Y3LXjsRPRXeZ7StEiqYnqtEypEytG2wrwtKJlXxbG4gmSZlG/UkOETOyJLImfJZPClur1/wBhM7cu6+Jn/wB3P3KvIJl6v7FdTi03LHE8+pyRiw4tROS97TtFaxSszMz5RETLzPays22+Yj1h6zsXaK7rSZ6cT+zaufOauHcpcBycT11vFbfw4MFZ2vmvt0rHlHvmfdHnO0T8q83cycV5q4xk4nxXPN8k9MeOu8UxU36UpHuiPrmeszMzu7D2n82ajm7mnLrZteuhxTOPRYZ6eDHv3mPOe8/RHaIazjpvtuy9nNhpt2GMl45yWjxn09zt79vVtblmlJ4pE+HvKVZa09FsdOvZnpV6WZeXtZjpRmrT0XrVlrVDBa6lKMlar1qvFRimyK16LxG3xTEbStEb/AY7SRVaI6JiOqYQpMkQmExHuRe1ccTa8xEecyIiJmeCVM2XHhxWyZb1pSO9rTtDrOJcwaHTb0wzOoyR7qTHh/a/DdqvEuI6niGXx57bV/o0r0rX4QtFZ83R0+33vxN/CP1c7j3G763fT6bxU0/9Ke03/wC3+p9OlBkdulK4692seAALgAAAAAAAAAAAAAAAAAAAAAAAAAAANk9nn57y/q9vvVb80H2efnvL+r2+9Vvkz0Yr9Xnd29tHwWiUwx7rxO0dWJy5XidiJ98KbrwC0JiVPF9adxSVhWLLTPQOEWVnfZMq7iDdEyTKu6yeEW6ufxrmCeGeyvVcIwX8OfimvnHaYnaYx0pSb/XM0j1iZh18z72vc1eK2XT1mZmkRaYrv0iZ2iZ+naPqhgz6eufuxbpE8/J0dsz2w5u9WeJmJh0eOu+27kY69VaU6uRjr0htzLevZalWelEUqy1jbpCGtayIqy1rCIXr3GGZIhaI2Re9MWO18topSI3m0z0j6XU6vmLR4LbYaWz2jvt0ifTf8CImWTHgyZfuw7mI9/uJvSkTNr1rHrPZp+o5g4hkm0Y5phraJjatd+n079fWNnV5suXNfx5cl8lvO07ytFG7TbJn79vk3nUcX4bp7RW+qpae/wAz532b7OJqOZtBSk/I0y5b7dPmxFf9fQ04T3YbNduwV6+LYtVzVqMmPw4NNjxWmNvFNvFMfDs6XV63V6v/ANRqL5I332mem/nt2ccTEcNumKmP7scACWQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABsfs+/POb9Xt96reono0T2f/nnN+r2+9VvMT02Yr9Xn919rHwZN+iascLRZj4cuYZI2SxxbfotvtHRCq09BXeUwC28QlTdMyK8LTKsomVZndY4TKskyiZE8Exu6LmiI+Vw/wBnr9bvJl0nMfXNh/sz9qa9WxpfDI6rHXs5FK9lMcdmekbQs3r2XrGy9YRWPNGoy00+C2bLbw0rG+4wxWbTFa9WSIdTxTjuHTTbDpts2WJ/KifmR9Md/o+t1HFuMZ9Z4sePfFgnpNYnrf4/g6teK+rrafQVr/qyeMuTrddqtZfxajNa0b7xXtWPhHZxgWdHoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2HkKduL5p//AF5+9VvES0fkL875v1efvVbtuxX6uBukf7sfBk3TCkT0TEqOXMMnZMKRO/xTuqrwvB6qRKYnb1DheEqbxsb/AFCEz1lE9I7kq91hPmrM9SZVmQhMzLp+YOuXFHpP2u28WzqOOR/vsU+k/amvVsaf78OFjjbZnjpESxY2avfZZtW5mTLemHDfPltFcdI3mZ37dv8AX0NP4rxHNr8u9pmuKs/Mx79I/wC7Lx3iE6vUTjxXmdPSfm+Vp8/w/wAHWrxHDsaTTRijmesgCzcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbByH+d836vP3qt2iejSeRfztm/V5+9VucTsxX6uDuftY+C+6d1CJlRzOGWJ2TEwx+9PcVmGSJ96d4Yt+hE9RHDLEweJSZ3NxHDJv6oiYUjefebhwmZ9Vd+paeiu4mITZ1XGZ3zY49J+12Uy6zi/87T4T9qa9WbD9+HGp0dXzLrvksMaXHMxkv1taJ22r5fT9nxdnN646WyZJitKxNrT5Rtv09dmnazPbVarJnvG03nfbftHuj6I6MlY83Y0WHvW78+X7sIC7rAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO/5G/O2b9Xn71W5btM5Inbimb9BP3qtw3YruDuftY+C8StFurHumJUc7hk3WjspE+aYnYV4W39T3q7kTO4iYXmRVO+3cRwnc33Vm3U8QnhNplXdMz02UmQiCZddxX+cxzPlLnzLgcRjxZaR6SmOrLh+81/mXVeHT00tZmJvO9o22+bH29fsa85vG81s3EssTERGKfk4iJ37T1n6Z3n6XCZojh6nDT7OkVAEsgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADveSvznm/QT96rb2oclfnPN+gn71W2sd+rhbn7WPgtErbwxwnqq5zLEp3YolaJRwjheJlbdj36pmevRBMMm5M7qeKZInzFeFt9+6InY39URMCUzMKzJMwiREIn1dfxnPOnxfLV2i2Os2rv2mY6xH7nPmfqdHzdl+T4dNZrv8ptSJ8uu/2RMfStWPFtaSvezVhp8zMzMzO8z3lAMz04AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADvOTOnEs36CfvVbXEtT5O/OOb9BP3qtqidoY79XE3H2sfBkiYTupErRO6rnTC0JhTdMSK8LxIrEm4Le5MTvKkSmJV4F9zeFJndEz6rKryieys26kyCGv86z/wCVxVn33iY/6mwdmuc7T8zTR5zb/BNere2+P+RH5tYAZXogAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHd8n/nHN+gn71W0w1bk/wDOOb9BP3qtoiWO/Vxdx9rHwW6rRO3dTdMSq58r7kSruiBXheJWjupumJ6iJhaZIn6kb9DoI4TMkde6N0TOwcLI3RuiZDhMy1znb8nS/G3+DYolrvO35Okj+3t+5anVvbfH+/H5taAZHoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHdcofnDN+gn71W0Q1blLpr836CfvVbNFmO7jbh7T8l4laJjZjiU7qufK8ybqTJuHC8TumJ6qeI3EcMu6Yndj8R4hHDJP71ZRvub9BHBMm6snvE8Lb7w17nXJSY0eGPy6fKWn4T4dvslsEztu1LmzJ4+KRWY2mmKsT9O8x+6YWp1b+3U5y8+kOoAZHcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAdzyl/wCvz/oJ+9VscebW+U5212b9BP3qtkhju424e0j4LRJvKu6YQ0eE77ysp2NxC/YVhO+yBaEwpuncRwtubzuruTIcLI3V3Nw4Ml4pjtebbREbzM+7p9jRdXmtqNVkz23ib2mdt99o90Ni5o1cYtLGmrPz8vXp7qx+Pb6JawyVjiHb0GHuU709ZAFm8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA7LlzLXFxLa0xEXpavX6/8G0RvHdpGDLbDnx5qbeLHaLRv23id25abUV1WnrqKR4a36xG/b0+voraHN3DHM8Xhm3IlXcieqjl8LT3THdWJTMokTuboATv5rRZXogRwvMo36KiThaZYNbqsWl09s2WZjbtEe+Z90I1uqx6TTzlyztG+0R77Tt2arxLXZtdmi+TpWv5FI7V/7rVq3tLpJyT3rdP3YdVnvqdRfNk28Vp32jtHoxAu7IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA5/COIW0V5reJtgtPzqx3ifOP8AXVwARasWjiW7afLhz08eDJXJXp1r8O3nHwleI6tJw5suG02w5b45mNpmtpjo7DFxvXUiIn5K+3T51Pw2Vmvo52TQczzSWzbktc/l/V/1On/Zn8U/y/q/6nT/ALNvxR3ZYf4fk9YbFHxS1z+X9Z/U6f8AZn8T/aDWf1On/Zn8Tuyfw/J6w2NO/ua1PH9bMfzeCPhWfxYM/F9dlr4flYpH/JWIn6+53Vq7ffzmG05smPDSL5b1x1mdom07Ru6jXccx0m1NLT5S2/S89K/V3n93V0ObLlzX8ebLfJbztaZlRaKw2sWix08Z8ZZNRny6jLOXNeb3n3z7vh5QxgluAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//Z" alt="rapi logo" style="width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;display:block;border-radius:24px;" /></div>
+    <div class="splash-name">rapi<span>.</span></div>
+    <div class="splash-tagline">#rapiinaja</div>
+  </div>
+  <div class="splash-bar-wrap">
+    <div class="splash-bar-track"><div class="splash-bar-fill"></div></div>
+    <div class="splash-bar-label">Memuat...</div>
+  </div>
+</div>
+
+<main class="showcase" aria-label="rapi mobile prototype">
+<main class="showcase" aria-label="rapi mobile prototype">
+      <section class="phone login-screen active" data-screen="login">
+        <div class="status"><span>9:41</span><span><i data-lucide="signal"></i><i data-lucide="wifi"></i><i data-lucide="battery-full"></i></span></div>
+        <section class="login-hero">
+          <div>
+            <span class="login-logo">R</span>
+            <p>#rapiinaja</p>
+          </div>
+          <h1>Kelola uangmu dengan rapi.</h1>
+          <p class="login-subtitle">Catat pemasukan, pengeluaran, dan investasi dari satu tempat yang ringan.</p>
+        </section>
+        <section class="glass login-card">
+          <div class="login-card-head">
+            <span><i data-lucide="shield-check"></i></span>
+            <div><h2>Masuk Akun</h2><p>Akun lokal pribadi</p></div>
+          </div>
+          <label>Email
+            <input data-login-email type="email" placeholder="nama@email.com" autocomplete="email" />
+          </label>
+          <label>Nama
+            <input data-login-name placeholder="Nama kamu" autocomplete="name" />
+          </label>
+          <span class="login-logo" style="display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:radial-gradient(circle at 30% 25%, #43b86a, #0d5c2a 70%);box-shadow:0 12px 28px rgba(20,83,45,.22),inset 0 1px rgba(255,255,255,.28);font-size:0;overflow:hidden;"><img src="data:image/png;base64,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" alt="rapi logo" style="width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;display:block;" /></span>
+          <button data-google-login class="google-login-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" style="flex-shrink:0"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Masuk dengan Google
+          </button>
+          <div class="login-divider"><span>atau</span></div>
+          <button data-login-submit>Masuk tanpa akun</button>
+          <small>Data tersimpan di browser ini dulu. Nanti bisa disambungkan ke cloud login.</small>
+        </section>
+      </section>
+
+      <section class="phone" data-screen="home">
+        <div class="status"><span>9:41</span><span><i data-lucide="signal"></i><i data-lucide="wifi"></i><i data-lucide="battery-full"></i></span></div>
+        <header class="topbar">
+          <div>
+            <h1>rapi</h1>
+            <p>hai, <span data-user-name-short>Kamu</span><br /><span class="sync-badge offline" id="sync-badge"><span class="sync-dot"></span><span id="sync-text">Lokal</span></span></p>
+          </div>
+          <div class="top-actions">
+            <button class="dark-toggle" data-dark-toggle aria-label="Toggle dark mode"><i data-lucide="moon"></i></button>
+            <button aria-label="Notifikasi"><i data-lucide="bell"></i><b></b></button>
+            <button class="avatar avatar-button" data-go-profile aria-label="Buka profil">R</button>
+          </div>
+        </header>
+
+        <div class="summary-grid glass">
+          <article><div class="card-top"><span class="icon green"><i data-lucide="wallet-cards"></i></span><p>Saldo</p></div><strong data-total-balance>Rp 0</strong></article>
+          <article><div class="card-top"><span class="icon mint"><i data-lucide="trending-up"></i></span><p>Pemasukan</p></div><strong data-total-income>Rp 0</strong></article>
+          <article><div class="card-top"><span class="icon red"><i data-lucide="move-down-left"></i></span><p>Pengeluaran</p></div><strong data-total-expense>Rp 0</strong></article>
+          <article><div class="card-top"><span class="icon gold"><i data-lucide="pie-chart"></i></span><p>Investasi</p></div><strong data-total-investment>Rp 0</strong></article>
+        </div>
+
+        <section class="glass tracker">
+          <div class="section-head"><div><h2>Tracker Hari Ini</h2><p data-today-label>Hari ini</p></div><button data-show-transactions>Lihat Semua</button></div>
+          <div class="mini-cards">
+            <article style="--c:#e53935;--bg:#fff0ed;--p:0%" data-today-expense-card><p>Pengeluaran</p><strong>Rp 0</strong><span>0%</span><b></b></article>
+            <article style="--c:#43b86a;--bg:#f0fff3;--p:0%" data-today-income-card><p>Pemasukan</p><strong>Rp 0</strong><span>0%</span><b></b></article>
+            <article style="--c:#f2a300;--bg:#fff8e6;--p:0%" data-saving-card><p>Tabungan</p><strong>Rp 0</strong><span>0%</span><b></b></article>
+          </div>
+          <div class="mood"><span class="mood-face">OK</span><div><small>Mood Keuangan</small><p data-mood-text>Mulai catat transaksi pertamamu.</p></div></div>
+        </section>
+
+        <section class="quick">
+          <h2>Aksi Cepat</h2>
+          <div>
+            <button data-action="voice"><i data-lucide="mic"></i><span>Ngomong<br />Transaksi</span></button>
+            <button data-action="receipt"><i data-lucide="receipt-text"></i><span>Upload<br />Struk</span></button>
+            <button data-action="manual"><i data-lucide="plus"></i><span>Tambah<br />Manual</span></button>
+          </div>
+        </section>
+
+        <section class="glass transactions">
+          <div class="section-head"><h2>Transaksi Terbaru</h2><button data-action="manual">Tambah</button></div>
+          <div data-recent-transactions></div>
+        </section>
+        <nav class="nav"></nav>
+      </section>
+
+      <section class="phone" data-screen="investasi">
+        <div class="status"><span>9:41</span><span><i data-lucide="signal"></i><i data-lucide="wifi"></i><i data-lucide="battery-full"></i></span></div>
+        <header class="page-head"><div><h1>Investasi</h1><p>#rapiinaja</p></div><span><i data-lucide="search"></i><i data-lucide="star"></i><i data-lucide="bell"></i></span></header>
+        <section class="invest-card">
+          <div><p>Total Investasi</p><strong data-investment-total>Rp 0</strong></div>
+          <div style="text-align:right"><p>Rata-rata/Bulan</p><strong data-avg-monthly>Rp 0</strong><span data-invest-months style="font-size:12px;color:rgba(255,255,255,.6)">0 bulan</span></div>
+        </section>
+        <div class="range" data-investment-range><b data-range="day">1D</b><span data-range="week">1W</span><span data-range="month">1M</span><span data-range="quarter">3M</span><span data-range="year">1Y</span><span data-range="all">ALL</span><i data-lucide="scan"></i></div>
+        <section class="portfolio-chart line-chart-card" aria-label="grafik nilai investasi">
+          <svg viewBox="0 0 320 210" preserveAspectRatio="none" data-investment-chart></svg>
+          <div class="chart-tooltip" data-investment-tooltip></div>
+          <div class="chart-empty" data-investment-empty>Tambah transaksi investasi untuk melihat pergerakan portfolio.</div>
+        </section>
+        <section class="portfolio glass">
+          <div class="section-head"><h2>Portofolio Saya</h2><button data-action="investment">Tambah</button></div>
+          <div data-portfolio-list></div>
+        </section>
+        <nav class="nav"></nav>
+      </section>
+
+      <section class="phone" data-screen="laporan">
+        <div class="status"><span>9:41</span><span><i data-lucide="signal"></i><i data-lucide="wifi"></i><i data-lucide="battery-full"></i></span></div>
+        <header class="page-head"><div><h1>Laporan</h1><p>#rapiinaja</p></div><i data-lucide="calendar-days"></i></header>
+        <div class="tabs" data-report-tabs><b data-report-type="summary">Ringkasan</b><span data-report-type="expense">Pengeluaran</span><span data-report-type="income">Pemasukan</span><span data-report-type="investment">Investasi</span></div>
+        <section class="glass report-card">
+          <div class="segments" data-report-range><span data-period="day">Harian</span><span data-period="week">Mingguan</span><b data-period="month">Bulanan</b><span data-period="year">Tahunan</span></div>
+          <section class="report-line-chart" aria-label="grafik laporan">
+            <svg viewBox="0 0 320 178" preserveAspectRatio="none" data-report-line-chart></svg>
+            <div class="report-chart-legend">
+              <span><b class="green-dot"></b>Pemasukan</span>
+              <span><b class="red-dot"></b>Pengeluaran</span>
+              <span><b class="gold-dot"></b>Investasi</span>
+            </div>
+          </section>
+          <div class="donut" data-donut><div><span>Total</span><strong data-report-total>Rp 0</strong><small data-report-month>Mei 2026</small></div></div>
+          <div class="legend"><p><b class="dot red-dot"></b>Pengeluaran<strong data-report-expense>Rp 0</strong><span data-report-expense-pct>0%</span></p><p><b class="dot green-dot"></b>Pemasukan<strong data-report-income>Rp 0</strong><span data-report-income-pct>0%</span></p><p><b class="dot gold-dot"></b>Investasi<strong data-report-investment>Rp 0</strong><span data-report-investment-pct>0%</span></p></div>
+        </section>
+        <section class="glass budget-section">
+          <div class="section-head"><h2>💰 Budget Monitor</h2><button data-add-budget>+ Budget</button></div>
+          <div data-budget-list></div>
+        </section>
+        <section class="glass categories">
+          <div class="section-head"><h2 data-category-title>Kategori Pengeluaran</h2><button>Lihat Semua</button></div>
+          <div data-category-list></div>
+        </section>
+        <section class="glass report-insight">
+          <div class="section-head"><h2>Insight Singkat</h2><button data-action="manual">Catat Lagi</button></div>
+          <div data-insight-list></div>
+        </section>
+        <nav class="nav"></nav>
+      </section>
+
+      <section class="phone" data-screen="profil">
+        <div class="status"><span>9:41</span><span><i data-lucide="signal"></i><i data-lucide="wifi"></i><i data-lucide="battery-full"></i></span></div>
+        <header class="page-head"><div><h1>Profil</h1><p>#rapiinaja</p></div></header>
+        <section class="profile-card">
+          <span class="avatar large" aria-label="Erlangga" data-avatar>E</span>
+          <div><h2 data-profile-name>Erlangga</h2><p data-profile-email>erlangga@email.com</p></div>
+          <div class="upgrade"><span id="account-type-label">Akun Lokal<small id="account-type-sub">Data tersimpan di browser ini</small></span><button data-export-pdf>PDF</button></div>
+        </section>
+        <div class="pwa-banner" id="pwa-banner" style="display:none">
+          <div class="pwa-banner-icon">📲</div>
+          <div class="pwa-banner-text"><strong>Install Rapi ke HP</strong><span>Buka seperti app beneran, tanpa browser</span></div>
+          <button class="pwa-install-btn" id="pwa-install-btn">Install</button>
+        </div>
+        <div class="firebase-user-card" id="firebase-user-card" style="display:none">
+          <div id="fb-photo-wrap"><div class="firebase-user-photo-placeholder" id="fb-photo-placeholder">?</div></div>
+          <div class="firebase-user-info">
+            <div class="firebase-user-name" id="fb-display-name">—</div>
+            <div class="firebase-user-email" id="fb-display-email">—</div>
+            <div class="firebase-user-status">☁️ Data tersinkron ke cloud</div>
+          </div>
+          <button class="sync-now-btn" id="sync-now-btn">Sync</button>
+        </div>
+        <section class="glass profile-form">
+          <h2>Data Akun</h2>
+          <label>Nama <input data-profile-input="name" value="Erlangga" /></label>
+          <label>Email <input data-profile-input="email" value="erlangga@email.com" /></label>
+          <label>Saldo Awal <input data-profile-input="initialBalance" value="Rp 0" inputmode="numeric" /></label>
+          <button data-save-profile>Simpan Profil</button>
+        </section>
+        <div class="api-key-card">
+          <div class="api-key-card-head">
+            <span class="api-emoji">🤖</span>
+            <div><h3>Rapi AI Parser</h3><p>Claude AI bantu parse transaksi kamu</p></div>
+            <span class="api-key-status off" data-api-status>OFF</span>
+          </div>
+          <button class="api-setup-btn" data-api-setup>Setup API Key →</button>
+        </div>
+        <section class="settings glass">
+          <p data-export-pdf><i data-lucide="download"></i>Export Laporan<span>PDF</span></p>
+          <p><i data-lucide="calendar-days"></i>Range Laporan
+            <select data-pdf-range>
+              <option value="month">Bulanan</option>
+              <option value="week">Mingguan</option>
+              <option value="year">Tahunan</option>
+              <option value="all">Semua</option>
+            </select>
+          </p>
+          <p data-import-pdf-trigger><i data-lucide="file-text"></i>Import Mutasi Bank<span>PDF</span></p>
+          <p data-reset-app><i data-lucide="trash"></i>Reset Data<span>Hapus lokal</span></p>
+          <p data-logout><i data-lucide="x"></i>Keluar<span>Akun lokal</span></p>
+          <input type="file" accept="application/pdf" data-import-pdf-file hidden />
+          <input type="file" accept="image/*" data-receipt-file hidden />
+        </section>
+        <nav class="nav"></nav>
+      </section>
+    </main>
+
+    <div class="modal" aria-hidden="true">
+      <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+        <button class="close-sheet" aria-label="Tutup"><i data-lucide="x"></i></button>
+        <span class="sheet-icon"><i data-lucide="plus"></i></span>
+        <h2 id="sheet-title">Tambah Transaksi</h2>
+        <p class="sheet-copy">Catat cepat biar hari ini tetap rapi.</p>
+        <label>Jenis
+          <select data-entry-type>
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+            <option value="investment">Investasi</option>
+          </select>
+        </label>
+        <label>Nominal <input data-entry-amount value="Rp 120.000" inputmode="numeric" /></label>
+        <label>Kategori <input data-entry-category value="Makan & Minum" /></label>
+        <label>Catatan <input data-entry-note value="Kopi sore" /></label>
+        <button class="save-entry">Simpan Transaksi</button>
+      </section>
+    </div>
+
+    <div class="toast" role="status" aria-live="polite">Tersimpan. Hari ini makin rapi.</div>
+
+<!-- ── RECEIPT LIGHTBOX ──────────────────────────────────── -->
+<div class="receipt-lightbox" id="receipt-lightbox">
+  <button class="receipt-lightbox-close" id="receipt-lightbox-close">✕</button>
+  <img id="receipt-lightbox-img" src="" alt="Struk" />
+</div>
+
+<!-- ── API KEY MODAL ──────────────────────────────────────── -->
+<div class="api-overlay" data-api-overlay aria-hidden="true">
+  <div class="api-modal-box">
+    <button class="api-modal-close" data-api-close><i data-lucide="x"></i></button>
+    <h2 style="color:var(--ink)">🤖 Setup Rapi AI</h2>
+    <p style="font-size:13px;margin-top:4px;color:var(--muted)">Pilih provider AI kamu!</p>
+    <div class="api-steps" data-api-steps>
+      <div class="api-step active" data-step="1"><div class="api-step-dot">1</div><p>Pilih AI</p></div>
+      <div class="api-step-line"></div>
+      <div class="api-step" data-step="2"><div class="api-step-dot">2</div><p>Ambil key</p></div>
+      <div class="api-step-line"></div>
+      <div class="api-step" data-step="3"><div class="api-step-dot">3</div><p>Tes &amp; aktif</p></div>
+    </div>
+    <div class="api-modal-content" data-api-content="1">
+      <h3>Pakai AI mana?</h3>
+      <p>Yang gratis bisa langsung dipakai tanpa kartu kredit!</p>
+      <div class="provider-grid" id="provider-grid">
+        <button class="provider-card selected" data-provider="groq"><span class="provider-check"></span><div class="provider-card-emoji">⚡</div><div class="provider-card-name">Groq</div><div class="provider-card-desc">Llama 3 · Super cepat</div><span class="provider-badge rec">⭐ Gratis</span></button>
+        <button class="provider-card" data-provider="gemini"><span class="provider-check"></span><div class="provider-card-emoji">✨</div><div class="provider-card-name">Gemini</div><div class="provider-card-desc">Google AI · Login Google</div><span class="provider-badge free">Gratis</span></button>
+        <button class="provider-card" data-provider="openai"><span class="provider-check"></span><div class="provider-card-emoji">🤖</div><div class="provider-card-name">OpenAI</div><div class="provider-card-desc">GPT-4o Mini</div><span class="provider-badge paid">Berbayar</span></button>
+        <button class="provider-card" data-provider="claude"><span class="provider-check"></span><div class="provider-card-emoji">🧠</div><div class="provider-card-name">Claude</div><div class="provider-card-desc">Haiku 4.5</div><span class="provider-badge paid">Berbayar</span></button>
+      </div>
+      <button class="api-modal-action" data-api-next="2">Lanjut →</button>
+    </div>
+    <div class="api-modal-content" data-api-content="2" style="display:none">
+      <h3 data-step2-title>Ambil API Key</h3>
+      <p data-step2-desc>Klik link di bawah, daftar/login, lalu buat API key baru.</p>
+      <a class="api-modal-link" data-step2-link href="#" target="_blank">Buka Console <i data-lucide="external-link"></i></a>
+      <div class="api-key-hint" data-step2-hint>Key dimulai dengan gsk_</div>
+      <button class="api-modal-action" data-api-next="3">Sudah punya key →</button>
+    </div>
+    <div class="api-modal-content" data-api-content="3" style="display:none">
+      <h3>Paste &amp; Test</h3>
+      <p data-step3-desc>Paste API key kamu di bawah.</p>
+      <input class="api-key-input" data-api-key-input type="password" placeholder="Paste key di sini..." />
+      <button class="api-modal-action" data-api-do-test>Test koneksi →</button>
+      <div class="api-test-result" data-api-test-result></div>
+      <button class="api-modal-action" data-api-save style="display:none">Aktifkan Rapi AI 🎉</button>
+      <button class="api-modal-action" style="display:none;margin-top:8px;background:rgba(0,0,0,.07);color:var(--ink)" data-api-retry>Coba key lain</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── BUDGET MODAL ────────────────────────────────────────── -->
+<div class="budget-overlay" data-budget-overlay aria-hidden="true">
+  <div class="budget-modal-box">
+    <h3>💰 Set Budget</h3>
+    <p>Set batas pengeluaran per kategori</p>
+    <label style="font-size:13px;font-weight:700;color:var(--green)">Kategori
+      <select data-budget-cat style="width:100%;min-height:44px;margin-top:6px;padding:0 12px;border:1px solid rgba(20,83,45,.12);border-radius:12px;font:inherit;background:var(--input-bg);color:var(--ink)">
+        <option>Makan &amp; Minum</option><option>Transportasi</option><option>Belanja</option>
+        <option>Hiburan</option><option>Kesehatan</option><option>Tagihan</option>
+        <option>Pendidikan</option><option>Lainnya</option>
+      </select>
+    </label>
+    <label style="font-size:13px;font-weight:700;color:var(--green);margin-top:12px;display:grid;gap:6px">Limit Budget
+      <input class="budget-modal-input" data-budget-amount inputmode="numeric" placeholder="Rp 0" />
+    </label>
+    <div class="budget-modal-actions">
+      <button class="budget-close-btn" data-budget-close>Batal</button>
+      <button class="budget-save-btn" data-budget-save>Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── RESET CONFIRM ──────────────────────────────────────── -->
+<div class="budget-overlay" id="reset-overlay" aria-hidden="true">
+  <div class="budget-modal-box" style="text-align:center">
+    <div style="font-size:36px;margin-bottom:8px">🗑️</div>
+    <h3 style="color:var(--red)">Reset Semua Data?</h3>
+    <p style="margin:8px 0 18px;line-height:1.5">Semua transaksi, budget, dan profil akan dihapus permanen.</p>
+    <div class="budget-modal-actions">
+      <button class="budget-close-btn" id="reset-cancel">Batal</button>
+      <button style="flex:1;min-height:44px;border-radius:12px;font-weight:700;color:#fff;background:var(--red);border:0;cursor:pointer" id="reset-confirm">Ya, Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+/* ════════════════════════════════════════════════════════════
+   ICONS
+═══════════════════════════════════════════════════════════ */
+const icons = {
+  signal: '<svg viewBox="0 0 24 24"><path d="M4 18h2"/><path d="M9 18h2v-5H9z"/><path d="M15 18h2V9h-2z"/><path d="M21 18h-2V5h2z"/></svg>',
+  wifi: '<svg viewBox="0 0 24 24"><path d="M5 10a11 11 0 0 1 14 0"/><path d="M8.5 13.5a6 6 0 0 1 7 0"/><path d="M12 18h.01"/></svg>',
+  "battery-full": '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2"/><path d="M6 10h10v4H6z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>',
+  "wallet-cards": '<svg viewBox="0 0 24 24"><path d="M4 7h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2h13"/><path d="M16 13h3"/></svg>',
+  "trending-up": '<svg viewBox="0 0 24 24"><path d="m3 17 7-7 4 4 7-8"/><path d="M15 6h6v6"/></svg>',
+  "move-down-left": '<svg viewBox="0 0 24 24"><path d="M7 7v10h10"/><path d="M17 17 7 7"/></svg>',
+  "pie-chart": '<svg viewBox="0 0 24 24"><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>',
+  "receipt-text": '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg>',
+  scan: '<svg viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/></svg>',
+  "calendar-days": '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M3 10h18"/></svg>',
+  utensils: '<svg viewBox="0 0 24 24"><path d="M7 3v8"/><path d="M4 3v8a3 3 0 0 0 6 0V3"/><path d="M7 14v7"/><path d="M17 3v18"/><path d="M17 3c3 2 3 7 0 9"/></svg>',
+  bus: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M7 9h10"/><path d="M8 18v2"/><path d="M16 18v2"/></svg>',
+  "shopping-bag": '<svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>',
+  "gamepad-2": '<svg viewBox="0 0 24 24"><path d="M8 13h.01"/><path d="M16 13h.01"/><path d="M10 16h4"/><path d="M5 11a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v5a3 3 0 0 1-5 2l-2-2-2 2a3 3 0 0 1-5-2z"/></svg>',
+  ellipsis: '<svg viewBox="0 0 24 24"><path d="M5 12h.01"/><path d="M12 12h.01"/><path d="M19 12h.01"/></svg>',
+  wallet: '<svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M16 12h4"/><path d="M6 7V5h12v2"/></svg>',
+  "chevron-right": '<svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>',
+  "shield-check": '<svg viewBox="0 0 24 24"><path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg>',
+  info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7h.01"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>',
+  chart: '<svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-4 3 3 5-7"/></svg>',
+  report: '<svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v5h4"/><path d="M10 13h6"/><path d="M10 17h4"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 4H9c0-2 0-3-1-4z"/></svg>',
+  user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  download: '<svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
+  upload: '<svg viewBox="0 0 24 24"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 14h10l1-14"/><path d="M9 7V4h6v3"/></svg>',
+  x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>',
+  send: '<svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>',
+  moon: '<svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+  zap: '<svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg>',
+  "external-link": '<svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
+  "file-text": '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>',
+  target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>',
+  "check-circle": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>',
+  "alert-circle": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+};
+
+/* ════════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════ */
+const storeKey     = "rapi.app.v3";
+const authKey      = "rapi.auth.v1";
+const darkKey      = "rapi.dark.v1";
+const apiKeyKey    = "rapi.apikey.v1";
+const receiptsKey  = "rapi.receipts.v1"; // { txId: base64DataUrl }
+const providerKey  = "rapi.provider.v1"; // selected AI provider
+
+const defaultState = {
+  profile: { name: "", email: "", initialBalance: 0 },
+  transactions: [],
+  budgets: {},
+};
+
+// ── Firebase globals — declared here to avoid TDZ ReferenceError ──
+let _fb          = null;   // firebase app
+let _auth        = null;   // firebase auth
+let _db          = null;   // firestore
+let _fbUser      = null;   // current firebase user
+let _syncTimer   = null;   // debounce sync timer
+let _syncPending = false;  // pending sync flag
+
+let state = loadState();
+saveState();
+let auth = loadAuth();
+let darkMode = localStorage.getItem(darkKey) === "1";
+let apiKey = localStorage.getItem(apiKeyKey) || "";
+let toastTimer;
+let reportType = "summary";
+let reportPeriod = "month";
+let investmentRange = "day";
+let pendingReceiptName = "";
+let pendingReceiptDataUrl = "";
+let smartParsed = null;
+let budgetEditCat = null;
+let apiStep = 1;
+let tempApiKey = "";
+let aiProvider = localStorage.getItem(providerKey) || "groq";
+
+/* ════════════════════════════════════════════════════════════
+   LOAD / SAVE
+═══════════════════════════════════════════════════════════ */
+function loadState() {
+  try {
+    const v2 = localStorage.getItem("rapi.app.v2");
+    const v3 = localStorage.getItem(storeKey);
+    if (v2 && !v3) {
+      const migrated = normalizeState(JSON.parse(v2));
+      localStorage.setItem(storeKey, JSON.stringify(migrated));
+      localStorage.removeItem("rapi.app.v2");
+      return migrated;
+    }
+    return normalizeState(JSON.parse(v3) || cloneDefault());
+  } catch { return cloneDefault(); }
+}
+function cloneDefault() {
+  return { profile: { ...defaultState.profile }, transactions: [], budgets: {} };
+}
+function normalizeState(v) {
+  return {
+    profile: { ...defaultState.profile, ...(v.profile || {}) },
+    transactions: Array.isArray(v.transactions)
+      ? v.transactions.map((t, i) => ({
+          id: t.id || `tx-${Date.now()}-${i}`,
+          type: t.type || "expense",
+          amount: Number(t.amount) || 0,
+          category: t.category || "Lainnya",
+          note: t.note || "",
+          date: t.date || new Date().toISOString(),
+        }))
+      : [],
+    budgets: v.budgets || {},
+  };
+}
+function saveState() {
+  localStorage.setItem(storeKey, JSON.stringify(state));
+  // Auto-sync to cloud if Firebase logged in
+  if (_fbUser) syncToCloud();
+}
+
+/* Receipt image storage — stored separately (can be large) */
+function loadReceipts() {
+  try { return JSON.parse(localStorage.getItem(receiptsKey)) || {}; }
+  catch { return {}; }
+}
+function saveReceipt(txId, dataUrl) {
+  const receipts = loadReceipts();
+  receipts[txId] = dataUrl;
+  try { localStorage.setItem(receiptsKey, JSON.stringify(receipts)); }
+  catch (e) {
+    // localStorage full - try clearing oldest
+    const keys = Object.keys(receipts);
+    if (keys.length > 20) { delete receipts[keys[0]]; }
+    try { localStorage.setItem(receiptsKey, JSON.stringify(receipts)); }
+    catch { showToast("Penyimpanan penuh, foto struk tidak disimpan."); }
+  }
+}
+function getReceipt(txId) {
+  return loadReceipts()[txId] || null;
+}
+function deleteReceipt(txId) {
+  const receipts = loadReceipts();
+  delete receipts[txId];
+  localStorage.setItem(receiptsKey, JSON.stringify(receipts));
+}
+function loadAuth() { try { return JSON.parse(localStorage.getItem(authKey)) || null; } catch { return null; } }
+function saveAuth(v) { auth = v; v ? localStorage.setItem(authKey, JSON.stringify(v)) : localStorage.removeItem(authKey); }
+function isLoggedIn() { return Boolean(auth?.email); }
+
+/* ════════════════════════════════════════════════════════════
+   FORMATTERS
+═══════════════════════════════════════════════════════════ */
+function rupiah(v) {
+  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(v || 0);
+}
+function compactRupiah(v, decimals = 1) {
+  const n = Math.abs(v || 0);
+  const fmt = (num, suffix) => {
+    const val = (v / num);
+    const str = val % 1 === 0 ? val.toFixed(0) : val.toFixed(decimals);
+    return `Rp ${str.replace(".", ",")} ${suffix}`;
+  };
+  if (n >= 1e12) return fmt(1e12, "T");    // triliun
+  if (n >= 1e9)  return fmt(1e9,  "M");    // miliar
+  if (n >= 1e6)  return fmt(1e6,  "jt");   // juta
+  if (n >= 1e3)  return fmt(1e3,  "rb");   // ribu (hanya di card ringkas)
+  return rupiah(v);
+}
+function parseMoney(v) { return Number(String(v).replace(/[^\d-]/g, "")) || 0; }
+
+/* Real-time IDR formatting (ATM-style) */
+function formatLive(input) {
+  const raw = input.value.replace(/\D/g, "");
+  const num = parseInt(raw, 10) || 0;
+  if (!raw) { input.value = ""; return; }
+  input.value = "Rp " + num.toLocaleString("id-ID");
+}
+
+/* ════════════════════════════════════════════════════════════
+   DARK MODE
+═══════════════════════════════════════════════════════════ */
+function applyDark() {
+  if (darkMode) {
+    document.documentElement.setAttribute("data-dark", "");
+  } else {
+    document.documentElement.removeAttribute("data-dark");
+  }
+  // Update moon/sun icon — guard: .local-icon only exists after renderLocalIcons()
+  const btn = document.querySelector("[data-dark-toggle]");
+  if (btn) {
+    const ico = btn.querySelector(".local-icon");
+    if (ico) ico.innerHTML = darkMode ? icons.sun : icons.moon;
+  }
+}
+function toggleDark() {
+  darkMode = !darkMode;
+  localStorage.setItem(darkKey, darkMode ? "1" : "0");
+  applyDark();
+  showToast(darkMode ? "Dark mode on 🌙" : "Light mode on ☀️");
+}
+
+/* ════════════════════════════════════════════════════════════
+   SMART INPUT — LOCAL PARSER
+═══════════════════════════════════════════════════════════ */
+function parseSpeechAmount(text) {
+  const match = text.match(/(\d+(?:[\d.,\s]*\d)?)(?:\s*(juta|jt|ribu|rb|rebu|k))?/i);
+  if (!match) return 0;
+  let amount = parseMoney(match[1]);
+  const unit = (match[2] || "").toLowerCase();
+  if (["juta", "jt"].includes(unit) && amount < 1e6) amount *= 1e6;
+  if (["ribu", "rb", "rebu", "k"].includes(unit) && amount < 1e5) amount *= 1000;
+  return amount;
+}
+
+function guessEntryFromText(text) {
+  const lower = text.toLowerCase();
+  const type = /invest|saham|reksa|crypto|emas|portfolio|portofolio/.test(lower)
+    ? "investment"
+    : /gaji|bonus|masuk|pemasukan|terima|dibayar|dapat uang|nerima/.test(lower)
+      ? "income"
+      : "expense";
+  const categoryRules = [
+    [/makan|minum|kopi|resto|warung|gofood|grabfood|lunch|dinner|sarapan|siang|malam/, "Makan & Minum"],
+    [/transport|bensin|parkir|tol|grab|gojek|ojek|bus|kereta|bbm|motor/, "Transportasi"],
+    [/belanja|market|toko|mall|shopee|tokopedia|lazada|beli|baju|sepatu/, "Belanja"],
+    [/hiburan|game|film|netflix|spotify|bioskop|konser|rekreasi/, "Hiburan"],
+    [/listrik|air|internet|pulsa|tagihan|iuran/, "Tagihan"],
+    [/obat|dokter|klinik|apotek|kesehatan|rs|rumah sakit/, "Kesehatan"],
+    [/sekolah|kuliah|kursus|les|buku|pendidikan/, "Pendidikan"],
+    [/gaji|bonus|freelance|terima|pemasukan/, "Pemasukan"],
+    [/saham|bbca|tlkm|emas|reksa|crypto|invest/, "Investasi"],
+  ];
+  const category = categoryRules.find(([p]) => p.test(lower))?.[1]
+    || (type === "income" ? "Pemasukan" : type === "investment" ? "Investasi" : "Lainnya");
+  const amount = parseSpeechAmount(lower);
+
+  // Build clean note: remove amount-related words
+  const note = text
+    .replace(/\b\d[\d.,]*\s*(juta|jt|ribu|rb|rebu|k|rp|rupiah)?\b/gi, "")
+    .replace(/\s+/g, " ").trim()
+    || text;
+
+  return { type, amount, category, note };
+}
+
+/* ════════════════════════════════════════════════════════════
+   SMART INPUT — AI PARSER (via server proxy)
+═══════════════════════════════════════════════════════════ */
+async function parseWithAI(text) {
+  const res = await fetch("/api/parse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, apiKey, provider: aiProvider }),
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "AI parse gagal.");
+  return data.result;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SMART INPUT FLOW
+═══════════════════════════════════════════════════════════ */
+async function handleSmartInput() {
+  const input = document.querySelector("[data-smart-text]");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const sendBtn = document.querySelector("[data-smart-send]");
+  if (!sendBtn) return;
+  sendBtn.classList.add("loading");
+  const sendIco = sendBtn.querySelector(".local-icon");
+  if (sendIco) sendIco.innerHTML = '<span class="loading-dots"><span></span><span></span><span></span></span>';
+
+  try {
+    let parsed;
+    if (apiKey) {
+      try {
+        parsed = await parseWithAI(text);
+      } catch {
+        parsed = guessEntryFromText(text); // fallback to local
+      }
+    } else {
+      parsed = guessEntryFromText(text);
+    }
+    smartParsed = { ...parsed, rawText: text };
+    showSmartPreview(smartParsed);
+  } finally {
+    sendBtn.classList.remove("loading");
+    const ico = sendBtn.querySelector(".local-icon");
+    if (ico) ico.innerHTML = icons.send;
+  }
+}
+
+function showSmartPreview(parsed) {
+  const preview = document.querySelector("[data-smart-preview]");
+  const typeLabel = parsed.type === "income" ? "Pemasukan" : parsed.type === "investment" ? "Investasi" : "Pengeluaran";
+  const sign = parsed.type === "income" ? "+" : "-";
+  const colorClass = parsed.type;
+
+  preview.innerHTML = `
+    <div class="smart-preview-head">
+      <span class="smart-preview-icon ${colorClass}"><i data-lucide="${parsed.type === "income" ? "trending-up" : parsed.type === "investment" ? "pie-chart" : "wallet"}"></i></span>
+      <div>
+        <div class="smart-preview-label">${typeLabel} · ${parsed.category}</div>
+        <div class="smart-preview-amount">${sign}${rupiah(parsed.amount)}</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:2px">"${parsed.note}"</div>
+    <div class="smart-preview-actions">
+      <button class="smart-confirm-btn" data-smart-confirm>✅ Simpan</button>
+      <button class="smart-cancel-btn" data-smart-cancel>Batal</button>
+    </div>
+  `;
+  renderLocalIcons(preview);
+  preview.classList.add("show");
+}
+
+function confirmSmartEntry() {
+  if (!smartParsed || !smartParsed.amount) {
+    showToast("Nominal nggak terbaca. Coba tulis lebih jelas ya!");
+    return;
+  }
+  state.transactions.push({
+    id: crypto.randomUUID(),
+    type: smartParsed.type,
+    amount: smartParsed.amount,
+    category: smartParsed.category,
+    note: smartParsed.note || smartParsed.rawText,
+    date: new Date().toISOString(),
+  });
+  saveState();
+  renderApp();
+  // 🎉 burst confetti at smart bar position
+  const bar = document.querySelector(".smart-bar");
+  if (bar) {
+    const r = bar.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2);
+  }
+  cancelSmartEntry();
+  showToast("Kecatat! Keuanganmu makin rapi 💪");
+}
+
+function cancelSmartEntry() {
+  const preview = document.querySelector("[data-smart-preview]");
+  if (preview) preview.classList.remove("show");
+  const smartText = document.querySelector("[data-smart-text]");
+  if (smartText) smartText.value = "";
+  smartParsed = null;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   ANIMATION HELPERS
+═══════════════════════════════════════════════════════════ */
+function addRipple(btn, ev) {
+  btn.classList.add("ripple-host");
+  const rect = btn.getBoundingClientRect();
+  const el   = document.createElement("div");
+  el.className = "ripple-el";
+  el.style.left = (ev.clientX - rect.left) + "px";
+  el.style.top  = (ev.clientY - rect.top)  + "px";
+  btn.appendChild(el);
+  setTimeout(() => el.remove(), 520);
+}
+
+function burst(x, y) {
+  const colors = ["#43b86a","#ffd04a","#e53935","#38bdf8","#f2a300","#fff"];
+  for (let i = 0; i < 14; i++) {
+    const dot = document.createElement("div");
+    dot.className = "confetti-dot";
+    dot.style.cssText = `
+      left:${x + (Math.random()-0.5)*60}px;
+      top:${y + (Math.random()-0.5)*30}px;
+      background:${colors[i % colors.length]};
+      animation-delay:${Math.random()*0.18}s;
+      animation-duration:${0.6 + Math.random()*0.5}s;
+      width:${6+Math.random()*6}px;
+      height:${6+Math.random()*6}px;
+    `;
+    document.body.appendChild(dot);
+    setTimeout(() => dot.remove(), 1400);
+  }
+}
+
+function animateNumberCompact(el, target, duration = 600) {
+  if (!el || isNaN(target)) return;
+  const start = Date.now();
+  const from  = parseMoney(el.textContent) || 0;
+  const diff  = target - from;
+  if (diff === 0) { el.textContent = compactRupiah(target); return; }
+  const tick = () => {
+    const pct  = Math.min((Date.now() - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - pct, 3);
+    el.textContent = compactRupiah(Math.round(from + diff * ease));
+    if (pct < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function animateNumber(el, target, duration = 600) {
+  if (!el || isNaN(target)) return;
+  const start    = Date.now();
+  const from     = parseMoney(el.textContent) || 0;
+  const diff     = target - from;
+  if (diff === 0) return;
+  const tick = () => {
+    const pct = Math.min((Date.now() - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - pct, 3);
+    el.textContent = rupiah(Math.round(from + diff * ease));
+    if (pct < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+function animateSave(selector) {
+  const el = document.querySelector(selector);
+  if (!el) return;
+  el.style.animation = "none";
+  requestAnimationFrame(() => {
+    el.style.animation = "cardSave .4s cubic-bezier(.22,.68,0,1.2)";
+    setTimeout(() => el.style.animation = "", 420);
+  });
+}
+
+
+
+/* ════════════════════════════════════════════════════════════
+   FIREBASE — Auth + Firestore Sync
+═══════════════════════════════════════════════════════════ */
+function initFirebase() {
+  if (!window.FIREBASE_CONFIG || !window.FIREBASE_CONFIG.apiKey ||
+      window.FIREBASE_CONFIG.apiKey.startsWith("PASTE")) {
+    console.log("[Rapi] Firebase config not set — running local mode");
+    return;
+  }
+  try {
+    if (!firebase.apps.length) {
+      _fb = firebase.initializeApp(window.FIREBASE_CONFIG);
+    } else {
+      _fb = firebase.apps[0];
+    }
+    _auth = firebase.auth();
+    _db   = firebase.firestore();
+    _db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+    _auth.onAuthStateChanged(async (user) => {
+      if (user) {
+        _fbUser = user;
+        await loadFromCloud();
+        updateSyncBadge("synced", "☁️ Tersinkron");
+        updateFirebaseUserCard(user);
+        renderApp();
+      } else {
+        _fbUser = null;
+        updateSyncBadge("offline", "Lokal");
+        updateFirebaseUserCard(null);
+      }
+    });
+  } catch (err) {
+    console.warn("[Rapi] Firebase init failed:", err.message);
+  }
+}
+
+async function signInWithGoogle() {
+  if (!_auth) { showToast("Firebase belum dikonfigurasi."); return; }
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    updateSyncBadge("syncing", "Masuk...");
+    await _auth.signInWithPopup(provider);
+  } catch (err) {
+    if (err.code !== "auth/popup-closed-by-user") {
+      showToast("Login Google gagal: " + (err.message || "coba lagi"));
+    }
+    updateSyncBadge("offline", "Lokal");
+  }
+}
+
+async function signOutFirebase() {
+  if (_auth) await _auth.signOut().catch(() => {});
+  _fbUser = null;
+  updateFirebaseUserCard(null);
+}
+
+async function syncToCloud(immediate = false) {
+  if (!_db || !_fbUser) return;
+  if (!immediate) {
+    clearTimeout(_syncTimer);
+    _syncPending = true;
+    updateSyncBadge("syncing", "Menyimpan...");
+    _syncTimer = setTimeout(() => syncToCloud(true), 4000);
+    return;
+  }
+  try {
+    await _db.doc(`users/${_fbUser.uid}/data/main`).set({
+      profile:      state.profile,
+      transactions: state.transactions,
+      budgets:      state.budgets,
+      updatedAt:    firebase.firestore.FieldValue.serverTimestamp(),
+      appVersion:   "3",
+    }, { merge: true });
+    _syncPending = false;
+    updateSyncBadge("synced", "☁️ Tersinkron");
+  } catch (err) {
+    updateSyncBadge("error", "Gagal sync");
+    console.warn("[Rapi] Sync failed:", err.message);
+  }
+}
+
+async function loadFromCloud() {
+  if (!_db || !_fbUser) return;
+  updateSyncBadge("syncing", "Memuat...");
+  try {
+    const doc = await _db.doc(`users/${_fbUser.uid}/data/main`).get();
+    if (doc.exists) {
+      const data   = doc.data();
+      const merged = Object.values(
+        [...(state.transactions || []), ...(data.transactions || [])].reduce((acc, tx) => {
+          acc[tx.id] = tx; return acc;
+        }, {})
+      ).sort((a, b) => new Date(a.date) - new Date(b.date));
+      state = {
+        profile:      { ...defaultState.profile, ...(data.profile || {}), ...(state.profile || {}) },
+        transactions: merged,
+        budgets:      { ...(data.budgets || {}), ...(state.budgets || {}) },
+      };
+      saveState();
+    } else {
+      await syncToCloud(true);
+    }
+  } catch (err) {
+    console.warn("[Rapi] Load from cloud failed:", err.message);
+    updateSyncBadge("error", "Gagal load");
+  }
+}
+
+function updateSyncBadge(status, text) {
+  const badge = document.getElementById("sync-badge");
+  const label = document.getElementById("sync-text");
+  if (!badge || !label) return;
+  badge.className = `sync-badge ${status}`;
+  label.textContent = text;
+}
+
+function updateFirebaseUserCard(user) {
+  const card = document.getElementById("firebase-user-card");
+  if (!card) return;
+  if (!user) { card.style.display = "none"; return; }
+  card.style.display = "flex";
+  const nameEl    = document.getElementById("fb-display-name");
+  const emailEl   = document.getElementById("fb-display-email");
+  const photoWrap = document.getElementById("fb-photo-wrap");
+  if (nameEl)  nameEl.textContent  = user.displayName || user.email;
+  if (emailEl) emailEl.textContent = user.email;
+  if (photoWrap) {
+    photoWrap.innerHTML = user.photoURL
+      ? `<img src="${user.photoURL}" class="firebase-user-photo" alt="foto profil" referrerpolicy="no-referrer" />`
+      : `<div class="firebase-user-photo-placeholder">${(user.displayName || user.email || "U")[0].toUpperCase()}</div>`;
+  }
+}
+
+function isFirebaseReady() { return Boolean(_fb && _auth && _db); }
+
+/* PWA Install */
+let _pwaPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); _pwaPrompt = e;
+  const banner = document.getElementById("pwa-banner");
+  if (banner) banner.style.display = "flex";
+});
+window.addEventListener("appinstalled", () => {
+  _pwaPrompt = null;
+  const banner = document.getElementById("pwa-banner");
+  if (banner) banner.style.display = "none";
+  showToast("Rapi berhasil diinstall! 🎉");
+});
+function triggerPwaInstall() {
+  if (!_pwaPrompt) { showToast("Buka rapi.app di Chrome untuk install!"); return; }
+  _pwaPrompt.prompt();
+  _pwaPrompt.userChoice.then((r) => { if (r.outcome === "accepted") showToast("Yeay! Rapi diinstall 🎉"); _pwaPrompt = null; });
+}
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+
+/* ════════════════════════════════════════════════════════════
+   SPLASH SCREEN
+═══════════════════════════════════════════════════════════ */
+function initSplash() {
+  const splash  = document.getElementById("rapi-splash");
+  if (!splash) return;
+
+  // If already logged in → faster version
+  if (isLoggedIn()) splash.classList.add("fast");
+
+  // ── floating number particles ──
+  const particles = [
+    "Rp 50rb", "💸", "Rp 2jt", "📊", "+12%",
+    "Rp 500rb","💰","Rp 1jt","📈","#rapi",
+    "Rp 75rb", "✨", "Rp 3jt", "🎯", "-5%",
+  ];
+  particles.forEach((text, i) => {
+    const el = document.createElement("div");
+    el.className = "splash-particle";
+    el.textContent = text;
+    el.style.cssText = `
+      left: ${5 + Math.random() * 90}%;
+      bottom: -20px;
+      animation-duration: ${4 + Math.random() * 5}s;
+      animation-delay: ${Math.random() * 2}s;
+      font-size: ${10 + Math.random() * 6}px;
+      opacity: ${0.15 + Math.random() * 0.25};
+    `;
+    splash.appendChild(el);
+  });
+
+  // ── dismiss after animation completes ──
+  const dur = isLoggedIn() ? 1500 : 2600;
+  setTimeout(() => dismissSplash(), dur);
+}
+
+function dismissSplash() {
+  const splash = document.getElementById("rapi-splash");
+  if (!splash) return;
+  splash.classList.add("exit");
+  setTimeout(() => {
+    splash.style.display = "none";
+    splash.remove();
+  }, 560);
+}
+
+/* ════════════════════════════════════════════════════════════
+   PROVIDER CONFIG
+═══════════════════════════════════════════════════════════ */
+// providerKey declared in constants above
+
+const PROVIDERS = {
+  groq: {
+    name: "Groq", emoji: "⚡",
+    link: "https://console.groq.com/keys", linkText: "Buka Groq Console",
+    hint: "Key dimulai dengan gsk_...",
+    placeholder: "gsk_...",
+    step2Desc: "Daftar gratis di Groq, masuk ke API Keys, klik Create API Key.",
+    step3Desc: "Paste Groq API key kamu di sini.",
+  },
+  gemini: {
+    name: "Gemini", emoji: "✨",
+    link: "https://aistudio.google.com/app/apikey", linkText: "Buka Google AI Studio",
+    hint: "Key dimulai dengan AIzaSy...",
+    placeholder: "AIzaSy...",
+    step2Desc: "Login dengan akun Google, klik Get API Key → Create API key.",
+    step3Desc: "Paste Gemini API key kamu di sini.",
+  },
+  openai: {
+    name: "OpenAI", emoji: "🤖",
+    link: "https://platform.openai.com/api-keys", linkText: "Buka OpenAI Platform",
+    hint: "Key dimulai dengan sk-...",
+    placeholder: "sk-proj-...",
+    step2Desc: "Login ke OpenAI, masuk ke API Keys, klik Create new secret key.",
+    step3Desc: "Paste OpenAI API key kamu di sini.",
+  },
+  claude: {
+    name: "Claude", emoji: "🧠",
+    link: "https://console.anthropic.com/settings/keys", linkText: "Buka Anthropic Console",
+    hint: "Key dimulai dengan sk-ant-...",
+    placeholder: "sk-ant-api03-...",
+    step2Desc: "Daftar di Anthropic, masuk ke API Keys, klik Create Key.",
+    step3Desc: "Paste Anthropic API key kamu di sini.",
+  },
+};
+
+/* ════════════════════════════════════════════════════════════
+   API KEY MODAL
+═══════════════════════════════════════════════════════════ */
+function openApiModal() {
+  tempApiKey = apiKey;
+  // sync selected provider card
+  document.querySelectorAll("[data-provider]").forEach(el => {
+    el.classList.toggle("selected", el.dataset.provider === aiProvider);
+  });
+  // always start from step 1 so user can switch provider freely
+  showApiStep(1);
+  document.querySelector("[data-api-overlay]").classList.add("open");
+  document.querySelector("[data-api-overlay]").setAttribute("aria-hidden", "false");
+}
+function closeApiModal() {
+  document.querySelector("[data-api-overlay]").classList.remove("open");
+  document.querySelector("[data-api-overlay]").setAttribute("aria-hidden", "true");
+}
+function showApiStep(step) {
+  apiStep = step;
+  const prov = PROVIDERS[aiProvider] || PROVIDERS.groq;
+
+  // Update step dots first
+  document.querySelectorAll("[data-step]").forEach(el => {
+    const s = parseInt(el.dataset.step);
+    el.classList.toggle("done", s < step);
+    el.classList.toggle("active", s === step);
+  });
+
+  // Show/hide content panels
+  document.querySelectorAll("[data-api-content]").forEach(el => {
+    el.style.display = el.dataset.apiContent === String(step) ? "block" : "none";
+  });
+
+  if (step === 2) {
+    const title = document.querySelector("[data-step2-title]");
+    const desc  = document.querySelector("[data-step2-desc]");
+    const hint  = document.querySelector("[data-step2-hint]");
+    const link  = document.querySelector("[data-step2-link]");
+
+    if (title) title.textContent = `Ambil ${prov.name} API Key`;
+    if (desc)  desc.textContent  = prov.step2Desc;
+    if (hint)  hint.textContent  = prov.hint;
+
+    // Rebuild link safely — avoid childNodes assumption
+    if (link) {
+      link.href = prov.link;
+      link.innerHTML = `${prov.linkText} <i data-lucide="external-link"></i>`;
+    }
+
+    renderLocalIcons(document.querySelector("[data-api-overlay]"));
+  }
+
+  if (step === 3) {
+    const inp       = document.querySelector("[data-api-key-input]");
+    const desc      = document.querySelector("[data-step3-desc]");
+    const resultEl  = document.querySelector("[data-api-test-result]");
+    const saveBtn   = document.querySelector("[data-api-save]");
+    const retryBtn  = document.querySelector("[data-api-retry]");
+
+    if (desc) desc.textContent = prov.step3Desc;
+    if (inp)  {
+      inp.placeholder = prov.placeholder;
+      inp.value = tempApiKey;
+      setTimeout(() => inp.focus(), 80);
+    }
+    if (resultEl) { resultEl.className = "api-test-result"; resultEl.style.display = "none"; resultEl.textContent = ""; }
+    if (saveBtn)  saveBtn.style.display  = "none";
+    if (retryBtn) retryBtn.style.display = "none";
+  }
+}
+async function runApiTest() {
+  const resultEl = document.querySelector("[data-api-test-result]");
+  const saveBtn  = document.querySelector("[data-api-save]");
+  const retryBtn = document.querySelector("[data-api-retry]");
+  const inp      = document.querySelector("[data-api-key-input]");
+  tempApiKey = inp?.value?.trim() || tempApiKey;
+  if (!tempApiKey) { showToast("API key kosong nih!"); return; }
+
+  resultEl.className = "api-test-result";
+  resultEl.textContent = "⏳ Testing koneksi...";
+  resultEl.style.display = "block";
+  saveBtn.style.display = "none";
+  retryBtn.style.display = "none";
+
+  try {
+    const res = await fetch("/api/test-key", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ apiKey: tempApiKey, provider: aiProvider }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      resultEl.className = "api-test-result ok";
+      resultEl.textContent = "✅ " + data.message;
+      saveBtn.style.display = "block";
+    } else {
+      resultEl.className = "api-test-result fail";
+      resultEl.textContent = "❌ " + data.message;
+      retryBtn.style.display = "block";
+    }
+  } catch {
+    resultEl.className = "api-test-result fail";
+    resultEl.textContent = "❌ Server tidak bisa dihubungi. Pastikan server.js jalan.";
+    retryBtn.style.display = "block";
+  }
+}
+function saveApiKey() {
+  apiKey = tempApiKey;
+  localStorage.setItem(apiKeyKey, apiKey);
+  localStorage.setItem(providerKey, aiProvider);
+  closeApiModal();
+  updateAiBadge();
+  renderApiStatus();
+  const prov = PROVIDERS[aiProvider] || PROVIDERS.groq;
+  showToast(`${prov.emoji} ${prov.name} aktif! Rapi AI siap parse transaksimu.`);
+}
+function updateAiBadge() {
+  const badge = document.querySelector("[data-ai-badge]");
+  const text  = document.querySelector("[data-ai-badge-text]");
+  if (!badge || !text) return;
+  const prov = PROVIDERS[aiProvider] || PROVIDERS.groq;
+  if (apiKey) {
+    badge.classList.add("ai-on");
+    text.textContent = `${prov.emoji} ${prov.name} aktif`;
+  } else {
+    badge.classList.remove("ai-on");
+    text.textContent = "Local parser";
+  }
+}
+function renderApiStatus() {
+  const el = document.querySelector("[data-api-status]");
+  if (!el) return;
+  const prov = PROVIDERS[aiProvider] || PROVIDERS.groq;
+  el.textContent = apiKey ? `${prov.emoji} ON` : "OFF";
+  el.className = "api-key-status " + (apiKey ? "on" : "off");
+}
+
+/* ════════════════════════════════════════════════════════════
+   BUDGET
+═══════════════════════════════════════════════════════════ */
+function openBudgetModal(cat = null) {
+  budgetEditCat = cat;
+  const catSel = document.querySelector("[data-budget-cat]");
+  const amtInp = document.querySelector("[data-budget-amount]");
+  if (cat) {
+    catSel.value = cat;
+    amtInp.value = rupiah(state.budgets[cat] || 0);
+  } else {
+    amtInp.value = "";
+  }
+  const ov = document.querySelector("[data-budget-overlay]");
+  if (ov) { ov.classList.add("open"); ov.setAttribute("aria-hidden", "false"); }
+}
+function closeBudgetModal() {
+  const ov = document.querySelector("[data-budget-overlay]");
+  if (ov) { ov.classList.remove("open"); ov.setAttribute("aria-hidden", "true"); }
+}
+function saveBudget() {
+  const cat = document.querySelector("[data-budget-cat]").value;
+  const amount = parseMoney(document.querySelector("[data-budget-amount]").value);
+  if (!amount) { showToast("Nominal budget kosong nih."); return; }
+  state.budgets[cat] = amount;
+  saveState();
+  renderBudgets();
+  closeBudgetModal();
+  showToast(`Budget ${cat} tersimpan!`);
+}
+function renderBudgets() {
+  const container = document.querySelector("[data-budget-list]");
+  if (!container) return;
+  const entries = Object.entries(state.budgets);
+  if (!entries.length) {
+    container.innerHTML = `<div class="empty-state" style="margin-top:12px">Belum ada budget.<br><small>Set limit biar pengeluaran lebih terkontrol</small></div>`;
+    return;
+  }
+  const spent = state.transactions
+    .filter(t => t.type === "expense" && inPeriod(t, reportPeriod))
+    .reduce((acc, t) => { acc[t.category] = (acc[t.category] || 0) + t.amount; return acc; }, {});
+
+  container.innerHTML = entries.map(([cat, limit]) => {
+    const use = spent[cat] || 0;
+    const pct = Math.min(Math.round((use / limit) * 100), 100);
+    const over = use > limit;
+    const warn = !over && pct >= 70;
+    const fillClass = over ? "over" : warn ? "warn" : "";
+    const alertHtml = over
+      ? `<span class="budget-alert over">Over!</span>`
+      : warn
+        ? `<span class="budget-alert warn">${pct}%</span>`
+        : `<span style="font-size:11px;color:var(--muted)">${pct}%</span>`;
+    return `
+      <div class="budget-item">
+        <div class="budget-item-head">
+          <strong>${cat}</strong>
+          ${alertHtml}
+          <button class="budget-edit-btn" data-edit-budget="${cat}">Edit</button>
+        </div>
+        <div class="budget-bar-bg"><div class="budget-bar-fill ${fillClass}" style="width:${pct}%"></div></div>
+        <div class="budget-item-amounts">
+          <span>${compactRupiah(use)} terpakai</span>
+          <span>limit ${compactRupiah(limit)}</span>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+/* ════════════════════════════════════════════════════════════
+   CORE COMPUTE
+═══════════════════════════════════════════════════════════ */
+function sum(type) { return state.transactions.filter(t => t.type === type).reduce((a, t) => a + t.amount, 0); }
+function inPeriod(item, period = reportPeriod) {
+  if (period === "all") return true;
+  const days = { day: 1, week: 7, month: 31, quarter: 93, year: 366 }[period] || 31;
+  return Date.now() - new Date(item.date) <= days * 86400000;
+}
+function filteredTransactions(period = reportPeriod) { return state.transactions.filter(t => inPeriod(t, period)); }
+function totals() {
+  const income = sum("income"), expense = sum("expense"), investment = sum("investment");
+  return { income, expense, investment, balance: state.profile.initialBalance + income - expense - investment };
+}
+function setText(sel, val) { document.querySelectorAll(sel).forEach(n => n.textContent = val); }
+
+/* ════════════════════════════════════════════════════════════
+   ICONS RENDER
+═══════════════════════════════════════════════════════════ */
+function renderLocalIcons(scope = document) {
+  scope.querySelectorAll("[data-lucide]").forEach(el => {
+    el.classList.add("local-icon");
+    el.innerHTML = icons[el.dataset.lucide] || icons.info;
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════════════════ */
+const navItems = [
+  ["home", "Home", "home"],
+  ["investasi", "Investasi", "chart"],
+  ["laporan", "Laporan", "report"],
+  ["profil", "Profil", "user"],
+];
+function renderNav() {
+  document.querySelectorAll(".nav").forEach(nav => {
+    const screen = nav.closest(".phone").dataset.screen;
+    nav.innerHTML = "";
+    navItems.forEach(([id, label, icon]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = id === screen ? "active" : "";
+      btn.dataset.navId = id;
+      btn.dataset.target = id;
+      btn.innerHTML = `<i data-lucide="${icon}"></i><span>${label}</span>`;
+      nav.appendChild(btn);
+    });
+  });
+  renderLocalIcons();
+}
+
+/* ════════════════════════════════════════════════════════════
+   SCREEN
+═══════════════════════════════════════════════════════════ */
+const screenOrder = ["login","home","investasi","laporan","profil"];
+let _lastScreen = "login";
+function setActiveScreen(target) {
+  if (target !== "login" && !isLoggedIn()) target = "login";
+  const fromIdx = screenOrder.indexOf(_lastScreen);
+  const toIdx   = screenOrder.indexOf(target);
+  const dir     = toIdx >= fromIdx ? "pageSlideLeft" : "pageSlideRight";
+  _lastScreen   = target;
+  document.querySelectorAll(".phone").forEach(p => {
+    const isTarget = p.dataset.screen === target;
+    p.classList.toggle("active", isTarget);
+    if (isTarget) {
+      p.style.animation = "none";
+      requestAnimationFrame(() => {
+        p.style.animation = `${dir} .3s cubic-bezier(.22,.68,0,1.2) both`;
+      });
+    }
+  });
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.navId === target));
+  document.querySelector(`.phone[data-screen="${target}"]`)?.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ════════════════════════════════════════════════════════════
+   RENDER TRANSACTIONS
+═══════════════════════════════════════════════════════════ */
+function txIcon(type) { return type === "income" ? "trending-up" : type === "investment" ? "pie-chart" : "wallet"; }
+function txSign(t) { return t.type === "income" ? "+" : "-"; }
+
+function renderTransactionList(selector, limit = 5) {
+  const container = document.querySelector(selector);
+  if (!container) return;
+  const rows = [...state.transactions].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, limit);
+  if (!rows.length) {
+    container.innerHTML = '<div class="empty-state">Belum ada transaksi.<button data-action="manual">Tambah pertama</button></div>';
+    return;
+  }
+  container.innerHTML = `<div class="tx-list">${rows.map(t => {
+    const thumb = t.hasReceipt ? getReceipt(t.id) : null;
+    return `<article class="tx-row ${t.type}">
+      <span class="tx-icon"><i data-lucide="${txIcon(t.type)}"></i></span>
+      <span><strong>${t.category}</strong><small>${t.note || "Tanpa catatan"}</small></span>
+      <em>${txSign(t)}${rupiah(t.amount)}</em>
+      ${thumb
+        ? `<img src="${thumb}" class="tx-receipt-thumb" data-view-receipt="${t.id}" alt="struk" />`
+        : `<button class="delete-tx" data-delete-tx="${t.id}" aria-label="Hapus"><i data-lucide="x"></i></button>`
+      }
+    </article>`;
+  }).join("")}</div>`;
+  renderLocalIcons(container);
+}
+
+/* ════════════════════════════════════════════════════════════
+   RENDER CATEGORIES
+═══════════════════════════════════════════════════════════ */
+function renderCategories() {
+  const container = document.querySelector("[data-category-list]");
+  if (!container) return;
+  const activeType = reportType === "summary" ? "expense" : reportType;
+  const title = activeType === "income" ? "Kategori Pemasukan" : activeType === "investment" ? "Kategori Investasi" : "Kategori Pengeluaran";
+  setText("[data-category-title]", title);
+  const src = filteredTransactions().filter(t => t.type === activeType);
+  const total = src.reduce((a, t) => a + t.amount, 0);
+  const grouped = src.reduce((a, t) => { a[t.category] = (a[t.category] || 0) + t.amount; return a; }, {});
+  const colors = ["#e53935", "#e9554d", "#f2a300", "#8165d5", "#7433b3"];
+  const iconNames = ["utensils", "bus", "shopping-bag", "gamepad-2", "ellipsis"];
+  const rows = Object.entries(grouped).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (!rows.length) {
+    const lbl = activeType === "income" ? "pemasukan" : activeType === "investment" ? "investasi" : "pengeluaran";
+    container.innerHTML = `<div class="empty-state">Belum ada ${lbl} di range ini.<button data-action="manual">Tambah</button></div>`;
+    return;
+  }
+  container.innerHTML = rows.map(([name, amount], i) => {
+    const pct = total ? Math.round((amount / total) * 100) : 0;
+    return `<article style="--c:${colors[i]};--w:${pct}%"><i data-lucide="${iconNames[i]}"></i><span>${name}</span><strong>${rupiah(amount)}</strong><b></b><em>${pct}%</em></article>`;
+  }).join("");
+  renderLocalIcons(container);
+}
+
+/* ════════════════════════════════════════════════════════════
+   RENDER PORTFOLIO
+═══════════════════════════════════════════════════════════ */
+function renderPortfolio() {
+  const container = document.querySelector("[data-portfolio-list]");
+  if (!container) return;
+
+  const grouped = state.transactions
+    .filter(t => t.type === "investment")
+    .reduce((a, t) => { a[t.category] = (a[t.category] || 0) + t.amount; return a; }, {});
+
+  const rows = Object.entries(grouped).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) {
+    container.innerHTML = '<div class="empty-state">Belum ada investasi.<button data-action="investment">Tambah</button></div>';
+    return;
+  }
+
+  const total = rows.reduce((s, [, v]) => s + v, 0);
+
+  // Icon map by keyword
+  const iconMap = [
+    [/saham|stock|bbca|tlkm|goto|idx|emiten/, "📈"],
+    [/reksa|reksadana|mutual|dana/, "🏦"],
+    [/crypto|bitcoin|btc|eth|bnb|solana|usdt/, "₿"],
+    [/emas|gold|logam mulia/, "🥇"],
+    [/deposito|deposit|tabungan/, "💵"],
+    [/properti|tanah|rumah/, "🏠"],
+    [/obligasi|bonds?|sbn|sbr/, "📄"],
+    [/p2p|pinjaman|lending/, "🤝"],
+  ];
+  const getIcon = (name) => {
+    const lower = name.toLowerCase();
+    const match = iconMap.find(([rx]) => rx.test(lower));
+    return match ? match[1] : "💼";
+  };
+
+  container.innerHTML = rows.map(([name, amount]) => {
+    const pct  = total ? Math.round((amount / total) * 100) : 0;
+    const icon = getIcon(name);
+    return `
+    <article>
+      <div class="portfolio-icon">${icon}</div>
+      <div class="portfolio-info">
+        <div class="portfolio-name">${name}</div>
+        <div class="portfolio-sub">
+          <span class="portfolio-pct">${pct}% portofolio</span>
+        </div>
+      </div>
+      <div class="portfolio-val">
+        <div class="portfolio-amount">${compactRupiah(amount)}</div>
+        <div class="portfolio-label">Modal tercatat</div>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+/* ════════════════════════════════════════════════════════════
+   CHARTS
+═══════════════════════════════════════════════════════════ */
+function smoothPath(pts) {
+  if (!pts.length) return "";
+  if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+  const cmds = [`M ${pts[0].x} ${pts[0].y}`];
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i - 1], c = pts[i], mx = (p.x + c.x) / 2;
+    cmds.push(`C ${mx} ${p.y}, ${mx} ${c.y}, ${c.x} ${c.y}`);
+  }
+  return cmds.join(" ");
+}
+
+function renderInvestmentChart() {
+  const svg = document.querySelector("[data-investment-chart]");
+  const empty = document.querySelector("[data-investment-empty]");
+  const tooltip = document.querySelector("[data-investment-tooltip]");
+  const items = state.transactions
+    .filter(t => t.type === "investment" && inPeriod(t, investmentRange === "all" ? "all" : investmentRange))
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (!items.length) { svg.innerHTML = ""; tooltip.classList.remove("show"); empty.classList.remove("hidden"); return; }
+  empty.classList.add("hidden");
+  let run = 0;
+  const values = [0, ...items.map(t => { run += t.amount; return run; })];
+  const ptItems = [{ ...items[0], amount: 0, category: "Mulai" }, ...items];
+  const max = Math.max(...values, 1), min = Math.min(...values, 0), spread = Math.max(max - min, 1);
+  const pts = values.map((v, i) => ({
+    x: values.length === 1 ? 160 : 22 + (i * 276) / (values.length - 1),
+    y: 180 - ((v - min) / spread) * 136,
+    value: v, item: ptItems[i],
+  }));
+  svg.innerHTML = `<path class="axis" d="M22 22 V188 H300" fill="none"></path><path class="line" d="${smoothPath(pts)}" fill="none"></path><g data-chart-active></g>${pts.map((p, i) => `<circle class="point" cx="${p.x}" cy="${p.y}" r="3"></circle><circle class="hit-point" cx="${p.x}" cy="${p.y}" r="18" data-point-index="${i}"></circle>`).join("")}`;
+  svg._points = pts;
+  showInvestmentTooltip(pts[pts.length - 1]);
+}
+
+function showInvestmentTooltip(pt) {
+  const svg = document.querySelector("[data-investment-chart]");
+  const tooltip = document.querySelector("[data-investment-tooltip]");
+  if (!pt || !svg || !tooltip) return;
+  svg.querySelector("[data-chart-active]").innerHTML = `<line class="guide" x1="${pt.x}" y1="24" x2="${pt.x}" y2="186"></line><circle class="active-point" cx="${pt.x}" cy="${pt.y}" r="4"></circle>`;
+  const chart = svg.closest(".portfolio-chart");
+  const rect = chart.getBoundingClientRect();
+  const px = (pt.x / 320) * rect.width, py = (pt.y / 210) * rect.height;
+  const left = Math.min(Math.max(px + 10, 10), rect.width - 136);
+  const top = Math.min(Math.max(py - 42, 10), rect.height - 74);
+  tooltip.style.left = `${left}px`; tooltip.style.top = `${top}px`;
+  tooltip.innerHTML = `${new Date(pt.item.date).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}<strong>${rupiah(pt.value)}</strong><span>${pt.item.amount ? `${pt.item.category}: +${rupiah(pt.item.amount)}` : "Modal awal"}</span>`;
+  tooltip.classList.add("show");
+}
+
+function linePath(vals, max, w = 280, h = 118, l = 28, t = 24) {
+  const sm = Math.max(max, 1);
+  return vals.map((v, i) => ({
+    x: vals.length === 1 ? l + w / 2 : l + (i * w) / (vals.length - 1),
+    y: t + h - (v / sm) * h,
+  }));
+}
+
+function buildSeries(period = reportPeriod) {
+  const rows = filteredTransactions(period).sort((a, b) => new Date(a.date) - new Date(b.date));
+  const bc = { day: 6, week: 7, month: 6, year: 12, all: 8 }[period] || 6;
+  const s = { income: Array(bc).fill(0), expense: Array(bc).fill(0), investment: Array(bc).fill(0) };
+  rows.forEach((t, i) => { const b = Math.min(bc - 1, Math.floor((i / Math.max(rows.length, 1)) * bc)); s[t.type][b] += t.amount; });
+  return s;
+}
+
+function renderReportLineChart() {
+  const svg = document.querySelector("[data-report-line-chart]");
+  if (!svg) return;
+  const s = buildSeries();
+  const max = Math.max(...s.income, ...s.expense, ...s.investment, 1);
+  svg.innerHTML = `<path class="axis" d="M24 18 V150 H304" fill="none"></path>${
+    [["income","income-line","income-point"],["expense","expense-line","expense-point"],["investment","investment-line","investment-point"]].map(([k, lc, pc]) => {
+      const pts = linePath(s[k], max);
+      return `<path class="line ${lc}" d="${smoothPath(pts)}" fill="none"></path>${pts.map(p => `<circle class="point ${pc}" cx="${p.x}" cy="${p.y}" r="2.7"></circle>`).join("")}`;
+    }).join("")}`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   RENDER INSIGHTS
+═══════════════════════════════════════════════════════════ */
+function renderInsights(current) {
+  const container = document.querySelector("[data-insight-list]");
+  if (!container) return;
+  const savingRate = current.income ? Math.round(((current.income - current.expense - current.investment) / current.income) * 100) : 0;
+  const food = state.transactions.filter(t => t.type === "expense" && t.category.toLowerCase().includes("makan")).reduce((a, t) => a + t.amount, 0);
+  let tone = "green", icon = "bulb", title = "rapi siap kasih saran";
+  let copy = "Catat pemasukan, pengeluaran, atau investasi dulu. Setelah ada data, rapi bakal baca pola keuanganmu otomatis.";
+  if (state.transactions.length) {
+    if (savingRate < 20) { tone = "coral"; icon = "wallet"; title = "Tabungan perlu dijaga"; copy = `Rasio sisa dana kamu ${Math.max(savingRate, 0)}%. Coba tahan pengeluaran kecil dulu sampai minimal 20%.`; }
+    else if (food > current.income * 0.25 && current.income) { tone = "amber"; icon = "utensils"; title = "Makan & minum cukup besar"; copy = `Kategori makan tercatat ${rupiah(food)}. Bikin budget mingguan akan bantu banget.`; }
+    else if (current.investment > 0) { tone = "mint"; icon = "pie-chart"; title = "Investasi mulai rapi"; copy = `Portfolio kamu sudah ${rupiah(current.investment)}. Pertahankan top up bertahap ya!`; }
+    else { tone = "mint"; icon = "trending-up"; title = "Cashflow mulai terbaca"; copy = `Pemasukan ${rupiah(current.income)} dan pengeluaran ${rupiah(current.expense)} sudah tercatat. Good job!`; }
+  }
+  // Budget over alerts
+  const overBudgets = Object.entries(state.budgets).filter(([cat, lim]) => {
+    const spent = state.transactions.filter(t => t.type === "expense" && t.category === cat).reduce((a, t) => a + t.amount, 0);
+    return spent > lim;
+  });
+  let html = `<article><span class="tile ${tone}"><i data-lucide="${icon}"></i></span><div><h3>${title}</h3><p>${copy}</p></div></article>`;
+  if (overBudgets.length) {
+    html += `<article><span class="tile coral"><i data-lucide="alert-circle"></i></span><div><h3>Budget terlampaui!</h3><p>${overBudgets.map(([c]) => c).join(", ")} sudah melebihi limit. Yuk cek Budget Monitor.</p></div></article>`;
+  }
+  container.innerHTML = html;
+  renderLocalIcons(container);
+}
+
+/* ════════════════════════════════════════════════════════════
+   RENDER PROFILE
+═══════════════════════════════════════════════════════════ */
+function renderProfile() {
+  // Update Firebase user card
+  if (_fbUser) updateFirebaseUserCard(_fbUser);
+  const first = (state.profile.name || "").split(" ")[0] || "Kamu";
+  setText("[data-user-name-short]", first);
+  setText("[data-profile-name]", state.profile.name || "Kamu");
+  setText("[data-profile-email]", state.profile.email || "user@rapi.id");
+  document.querySelectorAll("[data-avatar]").forEach(el => el.textContent = first[0]?.toUpperCase() || "R");
+  const topAvatar = document.querySelector(".topbar .avatar-button");
+  if (topAvatar) topAvatar.textContent = first[0]?.toUpperCase() || "R";
+  const ni = document.querySelector('[data-profile-input="name"]'); if (ni) ni.value = state.profile.name || "";
+  const ei = document.querySelector('[data-profile-input="email"]'); if (ei) ei.value = state.profile.email || "";
+  const bi = document.querySelector('[data-profile-input="initialBalance"]'); if (bi) bi.value = state.profile.initialBalance ? rupiah(state.profile.initialBalance) : "";
+  const le = document.querySelector("[data-login-email]"); if (le) le.value = state.profile.email || auth?.email || "";
+  const ln = document.querySelector("[data-login-name]"); if (ln) ln.value = state.profile.name || "";
+  renderApiStatus();
+  // Update account type label
+  const acLabel = document.getElementById("account-type-label");
+  const acSub   = document.getElementById("account-type-sub");
+  if (_fbUser) {
+    if (acLabel) acLabel.firstChild.textContent = "Akun Google";
+    if (acSub)   acSub.textContent = "Data tersinkron ke cloud ☁️";
+  } else {
+    if (acLabel) acLabel.firstChild.textContent = "Akun Lokal";
+    if (acSub)   acSub.textContent = "Data tersimpan di browser ini";
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   RENDER APP
+═══════════════════════════════════════════════════════════ */
+function renderApp() {
+  const cur = totals();
+  const rr = filteredTransactions();
+  const rInc = rr.filter(t => t.type === "income").reduce((a, t) => a + t.amount, 0);
+  const rExp = rr.filter(t => t.type === "expense").reduce((a, t) => a + t.amount, 0);
+  const rInv = rr.filter(t => t.type === "investment").reduce((a, t) => a + t.amount, 0);
+
+  animateNumberCompact(document.querySelector("[data-total-balance]"),    cur.balance);
+  animateNumberCompact(document.querySelector("[data-total-income]"),     cur.income);
+  animateNumberCompact(document.querySelector("[data-total-expense]"),    cur.expense);
+  animateNumberCompact(document.querySelector("[data-total-investment]"), cur.investment);
+  setText("[data-investment-total]", compactRupiah(cur.investment));
+
+  // Rata-rata investasi per bulan
+  const investTxs = state.transactions.filter(t => t.type === "investment");
+  let avgMonthly = 0, monthCount = 0;
+  if (investTxs.length) {
+    // group by year-month
+    const byMonth = {};
+    investTxs.forEach(t => {
+      const d   = new Date(t.date);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      byMonth[key] = (byMonth[key] || 0) + t.amount;
+    });
+    monthCount  = Object.keys(byMonth).length;
+    avgMonthly  = Math.round(cur.investment / monthCount);
+  }
+  const avgEl    = document.querySelector("[data-avg-monthly]");
+  const monthsEl = document.querySelector("[data-invest-months]");
+  if (avgEl)    avgEl.textContent    = compactRupiah(avgMonthly);
+  if (monthsEl) monthsEl.textContent = monthCount > 0 ? `${monthCount} bulan dicatat` : "Belum ada data";
+
+  const vis = reportType === "income" ? rInc : reportType === "expense" ? rExp : reportType === "investment" ? rInv : rInc + rExp + rInv;
+  setText("[data-report-total]", compactRupiah(vis));
+  setText("[data-report-income]", rupiah(rInc));
+  setText("[data-report-expense]", rupiah(rExp));
+  setText("[data-report-investment]", rupiah(rInv));
+  setText("[data-report-month]", new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(new Date()));
+  setText("[data-today-label]", new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(new Date()));
+
+  const tot = rInc + rExp + rInv || 1;
+  setText("[data-report-income-pct]", `${reportType === "expense" || reportType === "investment" ? 0 : Math.round((rInc / tot) * 100)}%`);
+  setText("[data-report-expense-pct]", `${reportType === "income" || reportType === "investment" ? 0 : Math.round((rExp / tot) * 100)}%`);
+  setText("[data-report-investment-pct]", `${reportType === "income" || reportType === "expense" ? 0 : Math.round((rInv / tot) * 100)}%`);
+
+  const dI = reportType === "summary" ? rInc : reportType === "income" ? vis : 0;
+  const dE = reportType === "summary" ? rExp : reportType === "expense" ? vis : 0;
+  const dV = reportType === "summary" ? rInv : reportType === "investment" ? vis : 0;
+  const dT = dI + dE + dV || 1;
+  const a = (dI / dT) * 100, b = ((dI + dV) / dT) * 100;
+  const donut = document.querySelector("[data-donut]");
+  if (donut) donut.style.background = `conic-gradient(#43b86a 0 ${a}%, #f2a300 ${a}% ${b}%, #e53935 ${b}% 100%)`;
+
+  const saving = Math.max(cur.income - cur.expense - cur.investment, 0);
+  [
+    ["[data-today-expense-card]", cur.expense, cur.income ? Math.min(100, Math.round((cur.expense / cur.income) * 100)) : 0],
+    ["[data-today-income-card]", cur.income, cur.income ? 100 : 0],
+    ["[data-saving-card]", saving, cur.income ? Math.min(100, Math.round((saving / cur.income) * 100)) : 0],
+  ].forEach(([sel, val, pct]) => {
+    const card = document.querySelector(sel);
+    if (!card) return;
+    card.style.setProperty("--p", `${pct}%`);
+    card.querySelector("strong").textContent = rupiah(val);
+    card.querySelector("span").textContent = `${pct}%`;
+  });
+
+  setText("[data-mood-text]", cur.income ? "Good job! Pelan-pelan makin rapi." : "Mulai catat transaksi pertamamu.");
+  renderTransactionList("[data-recent-transactions]");
+  renderCategories();
+  renderPortfolio();
+  renderInvestmentChart();
+  renderReportLineChart();
+  renderInsights(cur);
+  renderProfile();
+  renderBudgets();
+  updateAiBadge();
+}
+
+/* ════════════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════════ */
+function showToast(msg) {
+  const toast = document.querySelector(".toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
+/* ════════════════════════════════════════════════════════════
+   TRANSACTION SHEET
+═══════════════════════════════════════════════════════════ */
+function openSheet(mode) {
+  const type = document.querySelector("[data-entry-type]");
+  const cat = document.querySelector("[data-entry-category]");
+  const note = document.querySelector("[data-entry-note]");
+  const amount = document.querySelector("[data-entry-amount]");
+  pendingReceiptName = "";
+  amount.value = "";
+  if (mode === "voice") {
+    // startVoiceEntry handles opening the modal itself
+    startVoiceEntry();
+    return; // don't run modal open below
+  } else if (mode === "receipt") {
+    document.querySelector("[data-receipt-file]").click(); return;
+  } else if (mode === "investment") {
+    type.value = "investment"; cat.value = "BBCA"; note.value = "Top up portfolio"; amount.value = "";
+  } else {
+    type.value = "expense"; cat.value = "Makan & Minum"; note.value = ""; amount.value = "";
+  }
+  document.querySelector(".modal").classList.add("open");
+  document.querySelector(".modal").setAttribute("aria-hidden", "false");
+  setTimeout(() => amount.focus(), 80);
+}
+
+function startVoiceEntry() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    showToast("Voice input belum didukung. Pakai Chrome/Edge ya!");
+    return;
+  }
+
+  // Check mic permission first
+  if (navigator.permissions) {
+    navigator.permissions.query({ name: "microphone" }).then(p => {
+      if (p.state === "denied") {
+        showToast("Izin mikrofon ditolak. Aktifkan di pengaturan browser.");
+        return;
+      }
+    }).catch(() => {});
+  }
+
+  const r = new SR();
+  r.lang = "id-ID";
+  r.interimResults = true;
+  r.maxAlternatives = 1;
+  r.continuous = false;
+
+  // Visual: tombol mic jadi merah + pulsing
+  const micBtn = document.querySelector('[data-action="voice"]');
+  if (micBtn) micBtn.classList.add("mic-recording");
+
+  // Open sheet saat mic aktif
+  document.querySelector("[data-entry-type]").value     = "expense";
+  document.querySelector("[data-entry-category]").value = "Lainnya";
+  document.querySelector("[data-entry-note]").value     = "";
+  document.querySelector("[data-entry-amount]").value   = "";
+  document.querySelector(".modal").classList.add("open");
+  document.querySelector(".modal").setAttribute("aria-hidden", "false");
+
+  r.onstart = () => {
+    showToast("🎙️ Dengerin... Ngomong sekarang!");
+    // Show live feedback in note field
+    document.querySelector("[data-entry-note]").value = "Dengerin...";
+  };
+
+  r.onresult = ev => {
+    const transcript = Array.from(ev.results)
+      .map(r => r[0].transcript).join("");
+    // Show live transcript
+    document.querySelector("[data-entry-note]").value = transcript;
+    // Final result
+    if (ev.results[ev.results.length - 1].isFinal) {
+      const p = guessEntryFromText(transcript);
+      document.querySelector("[data-entry-type]").value     = p.type;
+      document.querySelector("[data-entry-category]").value = p.category;
+      document.querySelector("[data-entry-note]").value     = p.note || transcript;
+      document.querySelector("[data-entry-amount]").value   = p.amount ? rupiah(p.amount) : "";
+      if (p.amount) {
+        showToast(`✅ "${transcript}" → ${rupiah(p.amount)}`);
+      } else {
+        showToast("Suara terbaca! Cek nominal sebelum simpan ya.");
+      }
+    }
+  };
+
+  r.onerror = ev => {
+    const msgs = {
+      "no-speech":       "Tidak ada suara terdeteksi. Coba lagi!",
+      "audio-capture":   "Mikrofon tidak ditemukan.",
+      "not-allowed":     "Izin mikrofon ditolak. Aktifkan di browser.",
+      "network":         "Butuh koneksi internet untuk voice input.",
+    };
+    showToast(msgs[ev.error] || "Suara belum terbaca. Isi manual ya.");
+    if (micBtn) micBtn.classList.remove("mic-recording");
+  };
+
+  r.onend = () => {
+    if (micBtn) micBtn.classList.remove("mic-recording");
+    setTimeout(() => document.querySelector("[data-entry-amount]")?.focus(), 100);
+  };
+
+  r.start();
+}
+
+function closeSheet() {
+  document.querySelector(".modal").classList.remove("open");
+  document.querySelector(".modal").setAttribute("aria-hidden", "true");
+  clearReceiptPreview();
+}
+
+function addTransaction() {
+  const amount = parseMoney(document.querySelector("[data-entry-amount]").value);
+  const cat = document.querySelector("[data-entry-category]").value.trim();
+  if (!amount || !cat) { showToast("Nominal dan kategori wajib diisi."); return; }
+  const txId = crypto.randomUUID();
+  state.transactions.push({
+    id: txId,
+    type: document.querySelector("[data-entry-type]").value,
+    amount, category: cat,
+    note: document.querySelector("[data-entry-note]").value.trim() || (pendingReceiptName ? pendingReceiptName : ""),
+    date: new Date().toISOString(),
+    hasReceipt: Boolean(pendingReceiptDataUrl),
+  });
+  // Save receipt image separately
+  if (pendingReceiptDataUrl) saveReceipt(txId, pendingReceiptDataUrl);
+  pendingReceiptName    = "";
+  pendingReceiptDataUrl = "";
+  clearReceiptPreview();
+  saveState(); renderApp(); closeSheet();
+  // 🎉 burst confetti at center screen
+  burst(window.innerWidth / 2, window.innerHeight * 0.4);
+  showToast("Transaksi tersimpan. Hari ini makin rapi! 💪");
+}
+
+/* ════════════════════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════════════════ */
+function loginWithEmail() {
+  const email = document.querySelector("[data-login-email]").value.trim().toLowerCase();
+  const name  = document.querySelector("[data-login-name]").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const inp = document.querySelector("[data-login-email]");
+    if (inp) { inp.style.animation="none"; requestAnimationFrame(()=>{ inp.style.animation="wiggle .4s ease"; }); }
+    showToast("Email belum valid."); return;
+  }
+  const fb = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
+  state.profile = { ...state.profile, email, name: name || state.profile.name || fb || "Rapi User" };
+  saveState();
+  saveAuth({ email, signedInAt: new Date().toISOString() });
+  renderApp();
+  setActiveScreen("home");
+  showToast("Selamat datang di rapi! 🎉 (Data lokal — login Google untuk sync cloud)");
+}
+function logout() {
+  signOutFirebase();
+  saveAuth(null);
+  updateSyncBadge("offline", "Lokal");
+  setActiveScreen("login");
+  updateAiBadge();
+  showToast("Sampai jumpa lagi!");
+}
+
+/* ════════════════════════════════════════════════════════════
+   PROFILE SAVE
+═══════════════════════════════════════════════════════════ */
+function saveProfile() {
+  state.profile = {
+    name: document.querySelector('[data-profile-input="name"]').value.trim() || "Rapi User",
+    email: document.querySelector('[data-profile-input="email"]').value.trim() || "user@rapi.id",
+    initialBalance: parseMoney(document.querySelector('[data-profile-input="initialBalance"]').value),
+  };
+  saveState(); renderApp();
+  animateSave(".profile-form");
+  showToast("Profil tersimpan!");
+}
+
+/* ════════════════════════════════════════════════════════════
+   EXPORT PDF
+═══════════════════════════════════════════════════════════ */
+function exportData() {
+  const range = document.querySelector("[data-pdf-range]")?.value || "month";
+  const rows = filteredTransactions(range);
+  const w = window.open("", "_blank");
+  const inc = rows.filter(t => t.type === "income").reduce((a, t) => a + t.amount, 0);
+  const exp = rows.filter(t => t.type === "expense").reduce((a, t) => a + t.amount, 0);
+  const inv = rows.filter(t => t.type === "investment").reduce((a, t) => a + t.amount, 0);
+  w.document.write(`<html><head><title>Laporan rapi</title><style>body{font-family:Segoe UI,Arial,sans-serif;padding:32px;color:#10271d}h1{color:#14532d}table{width:100%;border-collapse:collapse;margin-top:22px}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.sum{display:flex;gap:12px;margin-top:16px}.sum div{padding:14px;border:1px solid #ddd;border-radius:12px;flex:1}</style></head><body><h1>rapi — Laporan ${range}</h1><p>${state.profile.name} · ${new Date().toLocaleDateString("id-ID")}</p><div class="sum"><div>Pemasukan<br><b>${rupiah(inc)}</b></div><div>Pengeluaran<br><b>${rupiah(exp)}</b></div><div>Investasi<br><b>${rupiah(inv)}</b></div></div><table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Catatan</th><th>Nominal</th></tr></thead><tbody>${rows.map(t => `<tr><td>${new Date(t.date).toLocaleDateString("id-ID")}</td><td>${t.type}</td><td>${t.category}</td><td>${t.note || ""}</td><td>${rupiah(t.amount)}</td></tr>`).join("")}</tbody></table>" + '<' + 'script>window.print()<' + '/script>' + "</body></html>`);
+  w.document.close();
+}
+
+/* ════════════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════════ */
+function activatePeer(target) {
+  target.parentElement.querySelectorAll("b, span").forEach(el => el.classList.remove("is-active"));
+  target.classList.add("is-active");
+}
+function activateWithin(target, sel) {
+  (target.closest(".phone") || document).querySelectorAll(sel).forEach(el => el.classList.remove("is-active"));
+  target.classList.add("is-active");
+}
+
+/* ════════════════════════════════════════════════════════════
+   EVENT DELEGATION
+═══════════════════════════════════════════════════════════ */
+document.addEventListener("click", ev => {
+  // Ripple on buttons
+  const rippleTarget = ev.target.closest(".quick button, .nav button, .save-entry, .smart-send-btn, .api-modal-action, .budget-save-btn, .smart-confirm-btn, [data-login-submit]");
+  if (rippleTarget) addRipple(rippleTarget, ev);
+
+  // Delete transaction
+  const del = ev.target.closest("[data-delete-tx]");
+  if (del) {
+    ev.preventDefault(); ev.stopPropagation();
+    const txId = del.dataset.deleteTx;
+    state.transactions = state.transactions.filter(t => String(t.id) !== txId);
+    deleteReceipt(txId); // clean up receipt image
+    saveState(); renderApp(); showToast("Transaksi dihapus."); return;
+  }
+
+  // View receipt lightbox
+  const viewReceipt = ev.target.closest("[data-view-receipt]");
+  if (viewReceipt) {
+    const img = getReceipt(viewReceipt.dataset.viewReceipt);
+    if (img) {
+      const lb = document.getElementById("receipt-lightbox");
+      document.getElementById("receipt-lightbox-img").src = img;
+      lb.classList.add("open");
+    }
+    return;
+  }
+
+  // Close lightbox
+  if (ev.target.closest("#receipt-lightbox-close") || ev.target.id === "receipt-lightbox") {
+    document.getElementById("receipt-lightbox")?.classList.remove("open");
+    return;
+  }
+
+  // Remove pending receipt
+  if (ev.target.closest("#receipt-remove")) { clearReceiptPreview(); return; }
+
+  // Nav
+  const navBtn = ev.target.closest(".nav button");
+  if (navBtn) return setActiveScreen(navBtn.dataset.target);
+
+  // Login / logout
+  if (ev.target.closest("[data-google-login]")) return signInWithGoogle();
+  if (ev.target.closest("[data-login-submit]")) return loginWithEmail();
+  if (ev.target.closest("#sync-now-btn")) { syncToCloud(true); showToast("Menyinkron ke cloud..."); return; }
+  if (ev.target.closest("[data-logout]")) return logout();
+  if (ev.target.closest("[data-go-profile]")) return setActiveScreen("profil");
+
+  // Dark mode
+  if (ev.target.closest("[data-dark-toggle]")) return toggleDark();
+
+  // Quick actions
+  const qBtn = ev.target.closest("[data-action]");
+  if (qBtn) { document.querySelectorAll(".quick button").forEach(b => b.classList.remove("is-active")); qBtn.classList.add("is-active"); return openSheet(qBtn.dataset.action); }
+
+  // Smart input
+  if (ev.target.closest("[data-smart-send]")) return handleSmartInput();
+  if (ev.target.closest("[data-smart-confirm]")) return confirmSmartEntry();
+  if (ev.target.closest("[data-smart-cancel]")) return cancelSmartEntry();
+
+  // API key — urutan penting: tombol spesifik harus dicek SEBELUM overlay dismiss
+  if (ev.target.closest("[data-api-setup]")) return openApiModal();
+  if (ev.target.closest("[data-api-close]")) return closeApiModal();
+  // provider card select
+  const provCard = ev.target.closest("[data-provider]");
+  if (provCard) {
+    aiProvider = provCard.dataset.provider;
+    document.querySelectorAll("[data-provider]").forEach(c => c.classList.toggle("selected", c.dataset.provider === aiProvider));
+    return;
+  }
+  if (ev.target.closest("[data-api-next]")) return showApiStep(parseInt(ev.target.closest("[data-api-next]").dataset.apiNext));
+  if (ev.target.closest("[data-api-do-test]")) return runApiTest();
+  if (ev.target.closest("[data-api-save]")) return saveApiKey();
+  if (ev.target.closest("[data-api-retry]")) return showApiStep(3);
+  // dismiss overlay hanya kalau klik tepat di backdrop (bukan di dalam modal box)
+  if (ev.target.dataset.apiOverlay !== undefined || ev.target === document.querySelector("[data-api-overlay]")) return closeApiModal();
+
+  // Budget
+  if (ev.target.closest("[data-add-budget]")) return openBudgetModal();
+  if (ev.target.closest("[data-budget-save]")) return saveBudget();
+  if (ev.target.closest("[data-budget-close]")) return closeBudgetModal();
+  if (ev.target.closest("#pwa-install-btn")) return triggerPwaInstall();
+  if (ev.target.closest("#reset-cancel"))  return hideResetConfirm();
+  if (ev.target.closest("#reset-confirm")) return doReset();
+  const editBudget = ev.target.closest("[data-edit-budget]");
+  if (editBudget) return openBudgetModal(editBudget.dataset.editBudget);
+
+  // Export
+  if (ev.target.closest("[data-export-pdf]")) return exportData();
+  if (ev.target.closest("[data-import-pdf-trigger]")) return document.querySelector("[data-import-pdf-file]").click();
+  if (ev.target.closest("[data-reset-app]")) { showResetConfirm(); return; }
+
+  // Tappable cards
+  const card = ev.target.closest(".summary-grid article, .mini-cards article, .portfolio article, .report-insight article, .settings p, .tx-row");
+  if (card && !ev.target.closest("[data-delete-tx]")) {
+    const sel = card.matches(".settings p") ? ".settings p" : card.matches(".summary-grid article") ? ".summary-grid article" : card.matches(".mini-cards article") ? ".mini-cards article" : card.matches(".portfolio article") ? ".portfolio article" : card.matches(".report-insight article") ? ".report-insight article" : ".tx-row";
+    activateWithin(card, sel);
+    if (card.matches(".settings p")) showToast("Pengaturan dipilih.");
+    return;
+  }
+
+  // Range / tabs / segments
+  const tab = ev.target.closest(".range b, .range span, .tabs b, .tabs span, .segments b, .segments span");
+  if (tab) {
+    activatePeer(tab);
+    if (tab.dataset.reportType) reportType = tab.dataset.reportType;
+    if (tab.dataset.period) reportPeriod = tab.dataset.period;
+    if (tab.dataset.range) investmentRange = tab.dataset.range;
+    renderApp(); showToast(`${tab.textContent} dipilih.`); return;
+  }
+
+  if (ev.target.closest("[data-show-transactions]")) { document.querySelector(".phone.active .transactions")?.scrollIntoView({ behavior: "smooth" }); return; }
+  if (ev.target.closest(".top-actions button:not([data-dark-toggle]):not([data-go-profile])")) { showToast("Belum ada notifikasi baru."); return; }
+  if (ev.target.closest(".page-head .local-icon")) { showToast("Fitur ini hadir di versi berikutnya!"); return; }
+  if (ev.target.closest(".save-entry")) return addTransaction();
+  if (ev.target.closest("[data-save-profile]")) return saveProfile();
+  if (ev.target.closest(".close-sheet")) { closeSheet(); return; }
+  if (ev.target === document.querySelector(".modal")) { closeSheet(); return; }
+}, false);
+
+/* ════════════════════════════════════════════════════════════
+   SMART INPUT — ENTER KEY
+═══════════════════════════════════════════════════════════ */
+document.addEventListener("keydown", ev => {
+  if (ev.key === "Enter") {
+    if (ev.target === document.querySelector("[data-smart-text]")) { ev.preventDefault(); return handleSmartInput(); }
+    if (ev.target.matches("[data-login-email], [data-login-name]")) return loginWithEmail();
+    if (ev.target === document.querySelector("[data-api-key-input]")) { tempApiKey = ev.target.value.trim(); return showApiStep(3); }
+    if (ev.target === document.querySelector("[data-budget-amount]")) return saveBudget();
+  }
+  if (ev.key === "Escape") { closeSheet(); closeApiModal(); closeBudgetModal(); hideResetConfirm(); cancelSmartEntry(); }
+});
+
+/* ════════════════════════════════════════════════════════════
+   REAL-TIME IDR FORMAT
+═══════════════════════════════════════════════════════════ */
+document.addEventListener("input", ev => {
+  if (ev.target.matches("[data-entry-amount], [data-profile-input='initialBalance'], [data-budget-amount], .budget-modal-input")) {
+    formatLive(ev.target);
+  }
+}, true);
+
+/* ════════════════════════════════════════════════════════════
+   INVESTMENT CHART HOVER
+═══════════════════════════════════════════════════════════ */
+document.addEventListener("mousemove", ev => {
+  const chart = ev.target.closest(".portfolio-chart");
+  if (!chart) return;
+  const svg = chart.querySelector("[data-investment-chart]");
+  const pts = svg?._points || [];
+  if (!pts.length) return;
+  const rect = svg.getBoundingClientRect();
+  const x = ((ev.clientX - rect.left) / rect.width) * 320;
+  const nearest = pts.reduce((b, p) => Math.abs(p.x - x) < Math.abs(b.x - x) ? p : b, pts[0]);
+  showInvestmentTooltip(nearest);
+});
+
+/* ════════════════════════════════════════════════════════════
+   IMPORT FILE
+═══════════════════════════════════════════════════════════ */
+document.querySelector("[data-import-pdf-file]").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  ev.target.value = "";
+
+  if (!apiKey) {
+    showToast("Setup Rapi AI dulu di Profil buat parse mutasi otomatis! 🤖");
+    return;
+  }
+
+  showToast("⏳ Membaca mutasi bank...");
+
+  // Convert PDF to base64
+  const base64 = await new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = () => res(reader.result.split(",")[1]);
+    reader.onerror = rej;
+    reader.readAsDataURL(file);
+  });
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: "claude-haiku-4-5-20251001",
+        max_tokens: 2000,
+        messages: [{
+          role: "user",
+          content: [
+            {
+              type: "document",
+              source: { type: "base64", media_type: "application/pdf", data: base64 },
+            },
+            {
+              type: "text",
+              text: `Ini adalah mutasi rekening bank. Extract semua transaksi dan return sebagai JSON array.
+Setiap item: {"type":"expense"|"income"|"investment","amount":number,"category":string,"note":string,"date":"ISO string"}
+- Debit/keluar = expense. Kredit/masuk = income.
+- category: pilih dari "Makan & Minum","Transportasi","Belanja","Hiburan","Kesehatan","Tagihan","Pendidikan","Investasi","Pemasukan","Lainnya"
+- Kalau tidak ada tanggal, pakai hari ini.
+PENTING: Balas HANYA dengan JSON array valid. Tidak ada teks lain.`,
+            },
+          ],
+        }],
+      }),
+    });
+
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    const raw = data.content?.[0]?.text?.trim() || "[]";
+    const clean = raw.replace(/```json|```/g, "").trim();
+    const parsed = JSON.parse(clean);
+
+    if (!Array.isArray(parsed) || !parsed.length) {
+      showToast("Transaksi tidak ditemukan di PDF ini."); return;
+    }
+
+    const newTx = parsed.map((t, i) => ({
+      id: crypto.randomUUID(),
+      type: ["expense","income","investment"].includes(t.type) ? t.type : "expense",
+      amount: Math.abs(Number(t.amount)) || 0,
+      category: t.category || "Lainnya",
+      note: t.note || "",
+      date: t.date || new Date().toISOString(),
+    })).filter(t => t.amount > 0);
+
+    state.transactions.push(...newTx);
+    saveState();
+    renderApp();
+    showToast(`✅ ${newTx.length} transaksi berhasil diimport dari mutasi!`);
+  } catch (err) {
+    showToast("Gagal parse PDF: " + (err.message || "Coba lagi ya."));
+  }
+});
+// pending receipt storage
+pendingReceiptDataUrl = "";
+
+document.querySelector("[data-receipt-file]").addEventListener("change", async ev => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  ev.target.value = "";
+
+  // Convert to base64
+  const dataUrl = await new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload  = () => res(reader.result);
+    reader.onerror = rej;
+    reader.readAsDataURL(file);
+  });
+
+  pendingReceiptDataUrl = dataUrl;
+  pendingReceiptName    = file.name;
+
+  // Open sheet
+  openSheet("manual");
+
+  // Try AI parse receipt via server proxy
+  if (apiKey) {
+    showToast("⏳ Rapi AI lagi baca stukmu...");
+    try {
+      const b64  = dataUrl.split(",")[1];
+      const mime = file.type || "image/jpeg";
+      const res  = await fetch("/api/parse-receipt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ b64, mime, apiKey, provider: aiProvider }),
+      });
+      const data = await res.json();
+      if (data.ok && data.result?.amount) {
+        const p = data.result;
+        document.querySelector("[data-entry-type]").value     = p.type     || "expense";
+        document.querySelector("[data-entry-amount]").value   = rupiah(p.amount);
+        document.querySelector("[data-entry-category]").value = p.category || "Belanja";
+        document.querySelector("[data-entry-note]").value     = p.note     || file.name;
+        showToast("✅ Struk terbaca otomatis! Cek nominal sebelum simpan ya.");
+      } else {
+        document.querySelector("[data-entry-note]").value = file.name;
+        showToast(data.hint || "Struk terlampir. Isi nominal lalu simpan.");
+      }
+    } catch {
+      document.querySelector("[data-entry-note]").value = file.name;
+      showToast("Struk terlampir. Isi nominal lalu simpan.");
+    }
+  } else {
+    document.querySelector("[data-entry-note]").value = file.name;
+    showToast("💡 Setup Rapi AI di Profil biar struk terbaca otomatis!");
+  }
+
+  // Show preview in sheet
+  showReceiptPreview(dataUrl, file.name);
+});
+
+function showReceiptPreview(dataUrl, name) {
+  // Remove existing preview
+  document.querySelector(".receipt-preview")?.remove();
+
+  const preview = document.createElement("div");
+  preview.className = "receipt-preview";
+  preview.innerHTML = `
+    <img src="${dataUrl}" alt="Struk" />
+    <div class="receipt-preview-bar">
+      <i data-lucide="receipt-text"></i>
+      <span>${name}</span>
+      <button class="receipt-remove-btn" id="receipt-remove">Hapus</button>
+    </div>
+  `;
+  // Insert before save button
+  const saveBtn = document.querySelector(".save-entry");
+  if (saveBtn) saveBtn.parentElement.insertBefore(preview, saveBtn);
+  renderLocalIcons(preview);
+}
+
+function clearReceiptPreview() {
+  document.querySelector(".receipt-preview")?.remove();
+  pendingReceiptDataUrl = "";
+  pendingReceiptName    = "";
+}
+
+/* ════════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════ */
+// ── show splash first ──
+initSplash();
+
+// ── init app (deferred slightly so splash paint commits) ──
+requestAnimationFrame(() => {
+  renderNav();
+  renderLocalIcons();
+  applyDark();
+  document.querySelectorAll(".range b, .tabs b, .segments b").forEach(el => el.classList.add("is-active"));
+  renderApp();
+  setActiveScreen(isLoggedIn() ? "home" : "login");
+  // Init Firebase after app is ready
+  initFirebase();
+});
+  
+
+</script>
+</body>
+</html>
